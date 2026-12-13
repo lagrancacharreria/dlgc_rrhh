@@ -25,7 +25,7 @@ BEGIN
             SELECT p.estado_aprobacion
             FROM t_documentos_versiones p
             WHERE p.id_documento = d.id_documento
-              AND p.fec_delete IS NULL
+              AND (p.fec_delete IS NULL OR p.estado_aprobacion = 'RECHAZADO')
             ORDER BY p.fec_insert DESC, p.id_version DESC
             LIMIT 1
         ) AS ultima_version_estado,
@@ -33,7 +33,7 @@ BEGIN
             SELECT p.nombre_original
             FROM t_documentos_versiones p
             WHERE p.id_documento = d.id_documento
-              AND p.fec_delete IS NULL
+              AND (p.fec_delete IS NULL OR p.estado_aprobacion = 'RECHAZADO')
             ORDER BY p.fec_insert DESC, p.id_version DESC
             LIMIT 1
         ) AS ultima_version_archivo,
@@ -41,7 +41,7 @@ BEGIN
             SELECT p.motivo_rechazo
             FROM t_documentos_versiones p
             WHERE p.id_documento = d.id_documento
-              AND p.fec_delete IS NULL
+              AND (p.fec_delete IS NULL OR p.estado_aprobacion = 'RECHAZADO')
             ORDER BY p.fec_insert DESC, p.id_version DESC
             LIMIT 1
         ) AS ultima_version_motivo_rechazo,
