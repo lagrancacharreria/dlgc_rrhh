@@ -305,14 +305,33 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
                 <?php echo csrf_input(); ?>
                 <div class="gestor-form-campo">
                     <label for="gestor-crear-empleado">Empleado <span class="gestor-obligatorio">*</span></label>
-                    <select id="gestor-crear-empleado" name="id_usuario_destino" required>
-                        <option value="">Selecciona un empleado...</option>
+                    <div class="gestor-empleado-busqueda">
+                        <input type="search" id="gestor-crear-empleado" role="combobox" aria-autocomplete="list"
+                            aria-controls="gestor-crear-empleado-resultados" aria-expanded="false"
+                            aria-describedby="gestor-crear-empleado-ayuda" autocomplete="off"
+                            placeholder="Buscar por nombre o identificación..." required>
+                        <input type="hidden" id="gestor-crear-empleado-id" name="id_usuario_destino">
+                        <div id="gestor-crear-empleado-resultados" class="gestor-empleado-resultados"
+                            role="listbox" aria-label="Resultados de empleados" hidden>
                         <?php foreach ($empleadosActivos as $empleado): ?>
-                            <option value="<?php echo htmlspecialchars((string) $empleado->id_usuario, ENT_QUOTES, 'UTF-8'); ?>">
-                                <?php echo htmlspecialchars((string) $empleado->nombre_empleado . ' (' . $empleado->id_usuario . ')', ENT_QUOTES, 'UTF-8'); ?>
-                            </option>
+                            <?php
+                            $idEmpleado = (string) $empleado->id_usuario;
+                            $nombreEmpleado = (string) $empleado->nombre_empleado;
+                            $etiquetaEmpleado = $nombreEmpleado . ' (' . $idEmpleado . ')';
+                            ?>
+                            <button type="button" class="gestor-empleado-opcion" role="option"
+                                data-id="<?php echo htmlspecialchars($idEmpleado, ENT_QUOTES, 'UTF-8'); ?>"
+                                data-label="<?php echo htmlspecialchars($etiquetaEmpleado, ENT_QUOTES, 'UTF-8'); ?>"
+                                data-search="<?php echo htmlspecialchars($etiquetaEmpleado, ENT_QUOTES, 'UTF-8'); ?>">
+                                <span><?php echo htmlspecialchars($nombreEmpleado, ENT_QUOTES, 'UTF-8'); ?></span>
+                                <small><?php echo htmlspecialchars($idEmpleado, ENT_QUOTES, 'UTF-8'); ?></small>
+                            </button>
                         <?php endforeach; ?>
-                    </select>
+                        </div>
+                    </div>
+                    <span class="gestor-ayuda" id="gestor-crear-empleado-ayuda">
+                        Escribe el nombre o la identificación y selecciona un resultado.
+                    </span>
                     <?php if (count($empleadosActivos) === 0): ?>
                         <span class="gestor-ayuda">No hay empleados activos disponibles para seleccionar.</span>
                     <?php endif; ?>

@@ -12,3 +12,6 @@ SELECT fun_sembrar_festivos_colombia(2026);
 
 -- Festivos 2027
 SELECT fun_sembrar_festivos_colombia(2027);
+
+-- Festivos 2028
+SELECT fun_sembrar_festivos_colombia(2028);

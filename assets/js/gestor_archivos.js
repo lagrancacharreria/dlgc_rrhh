@@ -25,6 +25,13 @@
         const formSubir = document.getElementById('gestor-form-subir');
         const formRechazar = document.getElementById('gestor-form-rechazar');
         const formCrear = document.getElementById('gestor-form-crear');
+        const buscarEmpleado = document.getElementById('gestor-crear-empleado');
+        const empleadoSeleccionado = document.getElementById('gestor-crear-empleado-id');
+        const resultadosEmpleados = document.getElementById('gestor-crear-empleado-resultados');
+        const contenedorBusquedaEmpleado = buscarEmpleado ? buscarEmpleado.closest('.gestor-empleado-busqueda') : null;
+        const opcionesEmpleados = resultadosEmpleados
+            ? Array.from(resultadosEmpleados.querySelectorAll('.gestor-empleado-opcion')).map((opcion) => opcion.cloneNode(true))
+            : [];
         const inputIdDocumento = document.getElementById('gestor-subir-id-documento');
         const inputArchivo = document.getElementById('gestor-subir-archivo');
 
@@ -117,6 +124,55 @@
             formCrear.addEventListener('submit', (event) => {
                 event.preventDefault();
                 crearDocumento();
+            });
+        }
+
+        if (buscarEmpleado && empleadoSeleccionado && resultadosEmpleados) {
+            buscarEmpleado.addEventListener('input', filtrarEmpleados);
+            buscarEmpleado.addEventListener('keydown', (event) => {
+                if (event.key === 'ArrowDown' && !resultadosEmpleados.hidden) {
+                    const primeraOpcion = resultadosEmpleados.querySelector('.gestor-empleado-opcion');
+                    if (primeraOpcion) {
+                        event.preventDefault();
+                        primeraOpcion.focus();
+                    }
+                } else if (event.key === 'Escape') {
+                    ocultarResultadosEmpleados();
+                }
+            });
+            resultadosEmpleados.addEventListener('click', (event) => {
+                const opcion = event.target.closest('.gestor-empleado-opcion');
+                if (!opcion) return;
+
+                buscarEmpleado.value = opcion.dataset.label || '';
+                empleadoSeleccionado.value = opcion.dataset.id || '';
+                buscarEmpleado.setCustomValidity('');
+                ocultarResultadosEmpleados();
+                buscarEmpleado.focus();
+            });
+            resultadosEmpleados.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    ocultarResultadosEmpleados();
+                    buscarEmpleado.focus();
+                    return;
+                }
+
+                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+                const opciones = Array.from(resultadosEmpleados.querySelectorAll('.gestor-empleado-opcion'));
+                const indiceActual = opciones.indexOf(document.activeElement);
+                const siguiente = event.key === 'ArrowDown'
+                    ? Math.min(indiceActual + 1, opciones.length - 1)
+                    : Math.max(indiceActual - 1, 0);
+                if (opciones[siguiente]) {
+                    event.preventDefault();
+                    opciones[siguiente].focus();
+                }
+            });
+            document.addEventListener('click', (event) => {
+                if (contenedorBusquedaEmpleado && !contenedorBusquedaEmpleado.contains(event.target)) {
+                    ocultarResultadosEmpleados();
+                }
             });
         }
 
@@ -314,6 +370,57 @@
                 .catch(() => mostrarAlerta('No se pudo conectar con el servidor.', false));
         }
 
+        function filtrarEmpleados() {
+            if (!buscarEmpleado || !empleadoSeleccionado || !resultadosEmpleados) return;
+
+            empleadoSeleccionado.value = '';
+            buscarEmpleado.setCustomValidity('Selecciona un empleado de los resultados.');
+            resultadosEmpleados.replaceChildren();
+            const termino = normalizarBusqueda(buscarEmpleado.value.trim());
+            if (!termino) {
+                ocultarResultadosEmpleados();
+                return;
+            }
+
+            const coincidencias = opcionesEmpleados.filter((opcion) =>
+                normalizarBusqueda(opcion.dataset.search || opcion.dataset.label || '').includes(termino)
+            );
+            if (coincidencias.length === 0) {
+                const vacio = document.createElement('div');
+                vacio.className = 'gestor-empleado-sin-resultados';
+                vacio.setAttribute('role', 'status');
+                vacio.textContent = 'No se encontraron empleados.';
+                resultadosEmpleados.appendChild(vacio);
+            } else {
+                coincidencias.slice(0, 12).forEach((opcion) => {
+                    resultadosEmpleados.appendChild(opcion.cloneNode(true));
+                });
+                if (coincidencias.length > 12) {
+                    const nota = document.createElement('div');
+                    nota.className = 'gestor-empleado-sin-resultados';
+                    nota.setAttribute('role', 'status');
+                    nota.textContent = 'Mostrando 12 resultados. Escribe más para filtrar.';
+                    resultadosEmpleados.appendChild(nota);
+                }
+            }
+
+            resultadosEmpleados.hidden = false;
+            buscarEmpleado.setAttribute('aria-expanded', 'true');
+        }
+
+        function ocultarResultadosEmpleados() {
+            if (!resultadosEmpleados || !buscarEmpleado) return;
+            resultadosEmpleados.hidden = true;
+            buscarEmpleado.setAttribute('aria-expanded', 'false');
+        }
+
+        function normalizarBusqueda(valor) {
+            return String(valor)
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLocaleLowerCase();
+        }
+
         function subirArchivo() {
             if (!formSubir || !inputArchivo) return;
             limpiarAlertaModal(modalSubir);
@@ -361,6 +468,9 @@
         function abrirFormularioCrear() {
             if (!modalCrear || !formCrear || !puedeCrear) return;
             formCrear.reset();
+            if (buscarEmpleado) buscarEmpleado.setCustomValidity('');
+            if (empleadoSeleccionado) empleadoSeleccionado.value = '';
+            ocultarResultadosEmpleados();
             limpiarAlertaModal(modalCrear);
             modalCrear.hidden = false;
             const empleado = document.getElementById('gestor-crear-empleado');
@@ -371,6 +481,11 @@
             if (!formCrear || !puedeCrear) return;
             limpiarAlertaModal(modalCrear);
             if (mostrarValidacionFormulario(formCrear)) return;
+            if (!empleadoSeleccionado || !empleadoSeleccionado.value) {
+                mostrarAlerta('Selecciona un empleado de los resultados de búsqueda.', false);
+                if (buscarEmpleado) buscarEmpleado.focus();
+                return;
+            }
 
             const inputArchivoCrear = document.getElementById('gestor-crear-archivo');
             const archivo = inputArchivoCrear && inputArchivoCrear.files ? inputArchivoCrear.files[0] : null;

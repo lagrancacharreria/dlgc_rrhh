@@ -29,7 +29,7 @@ psql -U postgres -d db_dlgc_rrhh -f scripts/inserts/rbac_seeds.sql
 # Usuario administrador inicial
 psql -U postgres -d db_dlgc_rrhh -f scripts/inserts/user_insert.sql
 
-# Festivos nacionales (Colombia) — años 2025-2027
+# Festivos nacionales (Colombia) — años 2025-2028
 # REQUIERE el paso 2 (usa fun_sembrar_festivos_colombia). Idempotente.
 # Cada diciembre: agregar el año siguiente al archivo o ejecutar
 # SELECT fun_sembrar_festivos_colombia(<anio>);
