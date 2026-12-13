@@ -103,7 +103,7 @@ foreach ($operaciones as $op) {
                                             <?php
                                                 $nombreModulo = htmlspecialchars((string) $modulo['nombre'], ENT_QUOTES, 'UTF-8');
                                             ?>
-                                            <div class="op-modulo" data-texto="<?php echo $idModulo . ' ' . $nombreModulo; ?>">
+                                            <div class="op-modulo" data-modulo="<?php echo $idModulo; ?>" data-texto="<?php echo $idModulo . ' ' . $nombreModulo; ?>">
                                                 <label class="op-modulo-title">
                                                     <input type="checkbox" class="check-modulo" data-modulo="<?php echo $idModulo; ?>">
                                                     <span>[<?php echo $idModulo; ?>] <?php echo $nombreModulo; ?></span>
@@ -120,7 +120,8 @@ foreach ($operaciones as $op) {
                                             </div>
                                         <?php endforeach; ?>
                                     </div>
-                                    <small class="field-tip">Marque una o varias operaciones; puede filtrar y usar "Seleccionar todas las visibles".</small>
+                                    <small class="field-tip" id="estado_permisos_usuario" role="status" aria-live="polite">Seleccione un usuario para identificar sus permisos actuales.</small>
+                                    <small class="field-tip">Marque las operaciones nuevas; puede filtrar y seleccionar todas las visibles. Los permisos actuales aparecen marcados y no se envían de nuevo.</small>
                                 </div>
                             </div>
                         </div>
@@ -221,6 +222,24 @@ foreach ($operaciones as $op) {
         color: var(--mnt-primary-strong);
     }
 
+    .op-item-existente {
+        color: var(--mnt-text-muted);
+        cursor: default;
+    }
+
+    .op-item .op-existente {
+        margin-left: auto;
+        color: var(--mnt-primary-strong);
+        font-size: 0.78em;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    #estado_permisos_usuario.op-status-error {
+        color: #b42318;
+        font-weight: 600;
+    }
+
     .op-selector input[type="checkbox"] {
         width: 1rem;
         height: 1rem;
@@ -271,15 +290,20 @@ foreach ($operaciones as $op) {
         }
 
         function actualizarContador() {
-            var marcadas = lista.querySelectorAll('.op-item input:checked').length;
-            contador.textContent = marcadas + (marcadas === 1 ? ' seleccionada' : ' seleccionadas');
+            var nuevas = lista.querySelectorAll('.op-item input:checked:not(:disabled)').length;
+            var existentes = lista.querySelectorAll('.op-item input:checked:disabled').length;
+            contador.textContent = nuevas + (nuevas === 1 ? ' nueva seleccionada' : ' nuevas seleccionadas') +
+                ' · ' + existentes + (existentes === 1 ? ' ya disponible' : ' ya disponibles');
         }
 
         function actualizarEstadoGlobal() {
-            var visibles = itemsVisibles();
+            var visibles = itemsVisibles().filter(function (item) {
+                return !item.querySelector('input').disabled;
+            });
             var marcadas = visibles.filter(function (item) {
                 return item.querySelector('input').checked;
             }).length;
+            checkTodas.disabled = visibles.length === 0;
             if (marcadas === 0) {
                 checkTodas.checked = false;
                 checkTodas.indeterminate = false;
@@ -296,10 +320,13 @@ foreach ($operaciones as $op) {
             lista.querySelectorAll('.op-modulo').forEach(function (modulo) {
                 var checkModulo = modulo.querySelector('.check-modulo');
                 if (!checkModulo) return;
-                var items = modulo.querySelectorAll('.op-item input');
-                var marcadas = Array.prototype.slice.call(items).filter(function (it) {
+                var items = Array.prototype.slice.call(modulo.querySelectorAll('.op-item input')).filter(function (item) {
+                    return !item.disabled;
+                });
+                var marcadas = items.filter(function (it) {
                     return it.checked;
                 }).length;
+                checkModulo.disabled = items.length === 0;
                 if (marcadas === 0) {
                     checkModulo.checked = false;
                     checkModulo.indeterminate = false;
@@ -325,12 +352,14 @@ foreach ($operaciones as $op) {
                 modulo.style.display = (algunoVisible || texto === '') ? '' : 'none';
             });
             actualizarEstadoGlobal();
+            actualizarEstadoModulos();
         });
 
         checkTodas.addEventListener('change', function () {
             var marcar = checkTodas.checked;
             itemsVisibles().forEach(function (item) {
-                item.querySelector('input').checked = marcar;
+                var input = item.querySelector('input');
+                if (!input.disabled) input.checked = marcar;
             });
             actualizarEstadoModulos();
             actualizarContador();
@@ -341,8 +370,9 @@ foreach ($operaciones as $op) {
                 var modulo = e.target.closest('.op-modulo');
                 if (modulo) {
                     modulo.querySelectorAll('.op-item').forEach(function (item) {
-                        if (item.style.display !== 'none') {
-                            item.querySelector('input').checked = e.target.checked;
+                        var input = item.querySelector('input');
+                        if (item.style.display !== 'none' && !input.disabled) {
+                            input.checked = e.target.checked;
                         }
                     });
                 }
@@ -356,6 +386,129 @@ foreach ($operaciones as $op) {
 
         var form = document.querySelector('form[data-validate]');
         if (!form) return;
+        var usuarioInput = document.getElementById('busqueda_usuario');
+        var usuarioHidden = document.getElementById('id_usuario');
+        var estadoUsuario = document.getElementById('estado_permisos_usuario');
+        var botonGuardar = form.querySelector('button[type="submit"]');
+        var usuarioSolicitado = '';
+        var solicitudActual = 0;
+
+        function ordenarModulos() {
+            var modulos = Array.prototype.slice.call(lista.querySelectorAll('.op-modulo'));
+            modulos.sort(function (a, b) {
+                function prioridad(modulo) {
+                    if (modulo.getAttribute('data-modulo') === '1') return 2;
+                    return modulo.getAttribute('data-tiene-permisos') === 'true' ? 1 : 0;
+                }
+
+                var diferencia = prioridad(a) - prioridad(b);
+                if (diferencia !== 0) return diferencia;
+                return Number(a.getAttribute('data-modulo')) - Number(b.getAttribute('data-modulo'));
+            });
+            modulos.forEach(function (modulo) {
+                lista.appendChild(modulo);
+            });
+        }
+
+        function limpiarPermisosExistentes() {
+            lista.querySelectorAll('.op-item input').forEach(function (input) {
+                input.checked = false;
+                input.disabled = false;
+                var etiqueta = input.closest('.op-item');
+                etiqueta.classList.remove('op-item-existente');
+                var indicador = etiqueta.querySelector('.op-existente');
+                if (indicador) indicador.remove();
+            });
+            lista.querySelectorAll('.op-modulo').forEach(function (modulo) {
+                modulo.removeAttribute('data-tiene-permisos');
+            });
+            ordenarModulos();
+            actualizarEstadoGlobal();
+            actualizarEstadoModulos();
+            actualizarContador();
+        }
+
+        ordenarModulos();
+
+        function consultarPermisosUsuario() {
+            var idUsuario = usuarioHidden.value;
+            if (!idUsuario) {
+                usuarioSolicitado = '';
+                solicitudActual++;
+                botonGuardar.disabled = false;
+                limpiarPermisosExistentes();
+                estadoUsuario.classList.remove('op-status-error');
+                estadoUsuario.textContent = 'Seleccione un usuario para identificar sus permisos actuales.';
+                return;
+            }
+            if (idUsuario === usuarioSolicitado) return;
+
+            usuarioSolicitado = idUsuario;
+            var solicitud = ++solicitudActual;
+            botonGuardar.disabled = true;
+            limpiarPermisosExistentes();
+            estadoUsuario.classList.remove('op-status-error');
+            estadoUsuario.textContent = 'Consultando permisos actuales del usuario...';
+
+            fetch('obtener_operaciones_usuario.php?id_usuario=' + encodeURIComponent(idUsuario), {
+                headers: { 'Accept': 'application/json' }
+            })
+                .then(function (respuesta) {
+                    return respuesta.json().then(function (datos) {
+                        if (!respuesta.ok) {
+                            throw new Error(datos.error || 'No fue posible consultar los permisos actuales.');
+                        }
+                        return datos;
+                    });
+                })
+                .then(function (datos) {
+                    if (solicitud !== solicitudActual || usuarioHidden.value !== idUsuario) return;
+                    if (!Array.isArray(datos.operation_ids)) {
+                        throw new Error('La respuesta de permisos no tiene un formato válido.');
+                    }
+
+                    var idsExistentes = {};
+                    datos.operation_ids.forEach(function (id) {
+                        idsExistentes[String(id)] = true;
+                    });
+
+                    var totalMarcadas = 0;
+                    lista.querySelectorAll('.op-item input').forEach(function (input) {
+                        if (!idsExistentes[input.value]) return;
+                        input.checked = true;
+                        input.disabled = true;
+                        var etiqueta = input.closest('.op-item');
+                        etiqueta.classList.add('op-item-existente');
+                        var indicador = document.createElement('small');
+                        indicador.className = 'op-existente';
+                        indicador.textContent = 'Ya disponible';
+                        etiqueta.appendChild(indicador);
+                        var modulo = input.closest('.op-modulo');
+                        if (modulo) modulo.setAttribute('data-tiene-permisos', 'true');
+                        totalMarcadas++;
+                    });
+
+                    ordenarModulos();
+                    actualizarEstadoGlobal();
+                    actualizarEstadoModulos();
+                    actualizarContador();
+                    botonGuardar.disabled = false;
+                    estadoUsuario.classList.remove('op-status-error');
+                    estadoUsuario.textContent = totalMarcadas > 0
+                        ? 'Los permisos marcados ya están disponibles por rol o asignación directa y no se volverán a enviar.'
+                        : 'Este usuario aún no tiene permisos de módulos; marque las operaciones que desea asignar.';
+                })
+                .catch(function (error) {
+                    if (solicitud !== solicitudActual || usuarioHidden.value !== idUsuario) return;
+                    usuarioSolicitado = '';
+                    botonGuardar.disabled = true;
+                    estadoUsuario.classList.add('op-status-error');
+                    estadoUsuario.textContent = error.message || 'No fue posible consultar los permisos actuales.';
+                });
+        }
+
+        usuarioInput.addEventListener('input', consultarPermisosUsuario);
+        usuarioInput.addEventListener('change', consultarPermisosUsuario);
 
         form.addEventListener('submit', function (e) {
             var inputUsuario = document.getElementById('busqueda_usuario');
@@ -370,11 +523,20 @@ foreach ($operaciones as $op) {
                 return;
             }
 
+            if (botonGuardar.disabled) {
+                e.preventDefault();
+                estadoUsuario.textContent = 'Espere a que termine la consulta de permisos antes de continuar.';
+                return;
+            }
+
             var marcadas = lista.querySelectorAll('.op-item input:checked').length;
-            if (marcadas === 0) {
+            var nuevas = lista.querySelectorAll('.op-item input:checked:not(:disabled)').length;
+            if (nuevas === 0) {
                 e.preventDefault();
                 if (window.AlertBanner) {
-                    AlertBanner.show('danger', 'Seleccione al menos una operación.');
+                    AlertBanner.show('danger', marcadas > 0
+                        ? 'El usuario ya cuenta con todas las operaciones seleccionadas; marque al menos una nueva.'
+                        : 'Seleccione al menos una operación.');
                 }
                 filtro.focus();
                 return;
