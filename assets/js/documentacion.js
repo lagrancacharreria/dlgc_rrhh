@@ -302,15 +302,12 @@
 
                 const tdEstado = celda('');
                 const badge = document.createElement('span');
-                badge.className = 'doc-badge doc-badge-' + String(doc.estado || 'activo').toLowerCase();
-                badge.textContent = doc.estado || 'ACTIVO';
+                const estadoArchivo = doc.ultima_version_estado || doc.estado || 'ACTIVO';
+                badge.className = 'doc-badge doc-badge-' + String(estadoArchivo).toLowerCase();
+                badge.textContent = estadoArchivo === 'PENDIENTE'
+                    ? 'PENDIENTE DE APROBACIÓN'
+                    : estadoArchivo;
                 tdEstado.appendChild(badge);
-                if (doc.id_version_pendiente) {
-                    const pendiente = document.createElement('span');
-                    pendiente.className = 'doc-badge doc-badge-pendiente';
-                    pendiente.textContent = 'PENDIENTE DE APROBACIÓN';
-                    tdEstado.appendChild(pendiente);
-                }
                 tr.appendChild(tdEstado);
 
                 const tdArchivo = celda('');
@@ -338,12 +335,26 @@
                         cont.appendChild(bv);
                     }
                     tdArchivo.appendChild(cont);
-                } else {
+                }
+                if (doc.ultima_version_estado === 'PENDIENTE' || doc.ultima_version_estado === 'RECHAZADO') {
+                    const detalle = document.createElement('div');
+                    detalle.className = 'doc-version-estado';
+                    const archivo = document.createElement('span');
+                    archivo.className = 'text-muted';
+                    archivo.textContent = (doc.ultima_version_estado === 'RECHAZADO' ? 'Archivo rechazado: ' : 'Archivo enviado: ')
+                        + (doc.ultima_version_archivo || '');
+                    detalle.appendChild(archivo);
+                    if (doc.ultima_version_estado === 'RECHAZADO' && doc.ultima_version_motivo_rechazo) {
+                        const motivo = document.createElement('span');
+                        motivo.className = 'doc-version-motivo';
+                        motivo.textContent = 'Motivo: ' + doc.ultima_version_motivo_rechazo;
+                        detalle.appendChild(motivo);
+                    }
+                    tdArchivo.appendChild(detalle);
+                } else if (!doc.archivo_actual) {
                     const s = document.createElement('span');
                     s.className = 'text-muted';
-                    s.textContent = doc.archivo_pendiente
-                        ? 'Archivo enviado: ' + doc.archivo_pendiente
-                        : 'Sin archivo';
+                    s.textContent = 'Sin archivo';
                     tdArchivo.appendChild(s);
                 }
                 tr.appendChild(tdArchivo);

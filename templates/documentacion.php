@@ -138,7 +138,7 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
                                 <tr>
                                     <th scope="col">Tipo</th>
                                     <th scope="col">Título</th>
-                                    <th scope="col">Estado</th>
+                                    <th scope="col">Estado última versión</th>
                                     <th scope="col">Archivo vigente</th>
                                     <th scope="col">Registrado</th>
                                 </tr>
@@ -153,13 +153,18 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
                                         <tr>
                                             <td data-label="Tipo"><?php echo htmlspecialchars((string) $doc->tipo_documento, ENT_QUOTES, 'UTF-8'); ?></td>
                                             <td data-label="Título"><?php echo htmlspecialchars((string) $doc->titulo, ENT_QUOTES, 'UTF-8'); ?></td>
-                                            <td data-label="Estado">
-                                                <span class="doc-badge doc-badge-<?php echo strtolower((string) $doc->estado); ?>">
-                                                    <?php echo htmlspecialchars((string) $doc->estado, ENT_QUOTES, 'UTF-8'); ?>
+                                            <td data-label="Estado última versión">
+                                                <?php
+                                                $estadoMostrar = !empty($doc->ultima_version_estado)
+                                                    ? (string) $doc->ultima_version_estado
+                                                    : (string) $doc->estado;
+                                                $etiquetaEstado = $estadoMostrar === 'PENDIENTE'
+                                                    ? 'PENDIENTE DE APROBACIÓN'
+                                                    : $estadoMostrar;
+                                                ?>
+                                                <span class="doc-badge doc-badge-<?php echo strtolower($estadoMostrar); ?>">
+                                                    <?php echo htmlspecialchars($etiquetaEstado, ENT_QUOTES, 'UTF-8'); ?>
                                                 </span>
-                                                <?php if (!empty($doc->id_version_pendiente)): ?>
-                                                    <span class="doc-badge doc-badge-pendiente">PENDIENTE DE APROBACIÓN</span>
-                                                <?php endif; ?>
                                             </td>
                                             <td data-label="Archivo vigente">
                                                 <?php if (!empty($doc->archivo_actual)): ?>
@@ -173,12 +178,19 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
                                                             <span class="doc-badge doc-badge-vers">v<?php echo (int) $doc->numero_version; ?></span>
                                                         <?php endif; ?>
                                                     </span>
-                                                <?php else: ?>
-                                                    <?php if (!empty($doc->id_version_pendiente)): ?>
-                                                        <span class="text-muted">Archivo enviado: <?php echo htmlspecialchars((string) $doc->archivo_pendiente, ENT_QUOTES, 'UTF-8'); ?></span>
-                                                    <?php else: ?>
-                                                        <span class="text-muted">Sin archivo</span>
-                                                    <?php endif; ?>
+                                                <?php endif; ?>
+                                                <?php if (in_array($doc->ultima_version_estado ?? '', ['PENDIENTE', 'RECHAZADO'], true)): ?>
+                                                    <div class="doc-version-estado">
+                                                        <span class="text-muted">
+                                                            Archivo <?php echo strtolower((string) $doc->ultima_version_estado) === 'rechazado' ? 'rechazado' : 'enviado'; ?>:
+                                                            <?php echo htmlspecialchars((string) ($doc->ultima_version_archivo ?? ''), ENT_QUOTES, 'UTF-8'); ?>
+                                                        </span>
+                                                        <?php if ($doc->ultima_version_estado === 'RECHAZADO' && !empty($doc->ultima_version_motivo_rechazo)): ?>
+                                                            <span class="doc-version-motivo">Motivo: <?php echo htmlspecialchars((string) $doc->ultima_version_motivo_rechazo, ENT_QUOTES, 'UTF-8'); ?></span>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                <?php elseif (empty($doc->archivo_actual)): ?>
+                                                    <span class="text-muted">Sin archivo</span>
                                                 <?php endif; ?>
                                             </td>
                                             <td data-label="Registrado"><?php echo formatearFechaDoc($doc->documento_fecha); ?></td>

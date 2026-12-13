@@ -22,6 +22,30 @@ BEGIN
         v.estado_aprobacion,
         v.motivo_rechazo,
         (
+            SELECT p.estado_aprobacion
+            FROM t_documentos_versiones p
+            WHERE p.id_documento = d.id_documento
+              AND p.fec_delete IS NULL
+            ORDER BY p.fec_insert DESC, p.id_version DESC
+            LIMIT 1
+        ) AS ultima_version_estado,
+        (
+            SELECT p.nombre_original
+            FROM t_documentos_versiones p
+            WHERE p.id_documento = d.id_documento
+              AND p.fec_delete IS NULL
+            ORDER BY p.fec_insert DESC, p.id_version DESC
+            LIMIT 1
+        ) AS ultima_version_archivo,
+        (
+            SELECT p.motivo_rechazo
+            FROM t_documentos_versiones p
+            WHERE p.id_documento = d.id_documento
+              AND p.fec_delete IS NULL
+            ORDER BY p.fec_insert DESC, p.id_version DESC
+            LIMIT 1
+        ) AS ultima_version_motivo_rechazo,
+        (
             SELECT p.id_version
             FROM t_documentos_versiones p
             WHERE p.id_documento = d.id_documento

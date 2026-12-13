@@ -120,6 +120,16 @@
     color: var(--status-approved-text);
 }
 
+.doc-badge-aprobado {
+    background: var(--status-approved-bg);
+    color: var(--status-approved-text);
+}
+
+.doc-badge-rechazado {
+    background: var(--status-danger-bg, rgba(220, 38, 38, 0.08));
+    color: var(--status-danger-text, #b91c1c);
+}
+
 .doc-badge-inactivo,
 .doc-badge-archivado {
     background: var(--status-pending-bg);
@@ -133,11 +143,20 @@
 }
 
 .doc-badge-pendiente {
-    display: block;
-    width: fit-content;
-    margin-top: 5px;
     background: var(--status-pending-bg);
     color: var(--status-pending-text);
+}
+
+.doc-version-estado {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: 5px;
+}
+
+.doc-version-motivo {
+    color: var(--text-muted);
+    font-size: 0.85rem;
 }
 
 .doc-archivo {
