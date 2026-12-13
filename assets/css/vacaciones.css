@@ -91,9 +91,13 @@
     margin-bottom: 8px;
 }
 
-.vac-select {
+.vac-empleado-selectores {
+    position: relative;
+    width: min(100%, 420px);
+}
+
+.vac-empleado-buscar {
     width: 100%;
-    max-width: 420px;
     padding: 10px 14px;
     border-radius: 10px;
     border: 1px solid var(--border-color);
@@ -102,7 +106,55 @@
     font-family: var(--font-sans);
     font-size: 0.9rem;
 }
-.vac-select:focus { border-color: var(--primary-color); }
+
+.vac-empleado-buscar:focus { border-color: var(--primary-color); }
+
+.vac-empleado-resultados[hidden] { display: none; }
+
+.vac-empleado-resultados {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    max-height: 260px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-card);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.vac-empleado-opcion {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-main);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.vac-empleado-opcion:last-child { border-bottom: 0; }
+.vac-empleado-opcion:hover,
+.vac-empleado-opcion:focus-visible {
+    outline: none;
+    background: rgba(59, 168, 106, 0.12);
+}
+
+.vac-empleado-opcion small,
+.vac-empleado-sin-resultados {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+.vac-empleado-sin-resultados { padding: 10px 12px; }
 
 .vac-empleado-row {
     display: flex;
@@ -224,6 +276,7 @@
 @media (max-width: 900px) {
     .vac-grid { grid-template-columns: 1fr; }
     .vac-form-row { grid-template-columns: 1fr; }
+    .vac-empleado-selectores { width: 100%; }
     .vac-empleado-row .vac-toolbar { margin-left: 0; }
 }
 

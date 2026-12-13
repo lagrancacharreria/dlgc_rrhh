@@ -1,18 +1,82 @@
 // Página "Gestión de Vacaciones": consulta de saldo por ciclo aniversario y ajustes manuales.
 (function () {
+    let empleadosDisponibles = [];
+
     document.addEventListener('DOMContentLoaded', () => {
-        const selectEmpleado = document.getElementById('vacaciones-empleado');
+        const idEmpleadoInput = document.getElementById('vacaciones-empleado');
+        const buscarEmpleado = document.getElementById('vacaciones-empleado-buscar');
+        const resultadosEmpleados = document.getElementById('vacaciones-empleado-resultados');
+        const contenedorBusqueda = buscarEmpleado ? buscarEmpleado.closest('.vac-empleado-selectores') : null;
         const form = document.getElementById('vacaciones-ajuste-form');
-        if (!selectEmpleado) return;
+        if (!idEmpleadoInput || !buscarEmpleado || !resultadosEmpleados) return;
 
         cargarEmpleados();
 
-        selectEmpleado.addEventListener('change', () => {
-            actualizarEnlacesExportacion(selectEmpleado.value);
-            if (selectEmpleado.value) {
-                cargarSaldo(selectEmpleado.value);
+        buscarEmpleado.addEventListener('input', () => {
+            if (idEmpleadoInput.value) {
+                idEmpleadoInput.value = '';
+                idEmpleadoInput.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            renderizarOpcionesEmpleados(buscarEmpleado.value);
+        });
+
+        buscarEmpleado.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown' && !resultadosEmpleados.hidden) {
+                const primeraOpcion = resultadosEmpleados.querySelector('.vac-empleado-opcion');
+                if (primeraOpcion) {
+                    event.preventDefault();
+                    primeraOpcion.focus();
+                }
+            } else if (event.key === 'Escape') {
+                ocultarResultadosEmpleados(buscarEmpleado, resultadosEmpleados);
             }
         });
+
+        resultadosEmpleados.addEventListener('click', (event) => {
+            const opcion = event.target.closest('.vac-empleado-opcion');
+            if (!opcion) return;
+            seleccionarEmpleado(opcion.dataset.id, buscarEmpleado, idEmpleadoInput, resultadosEmpleados);
+        });
+
+        resultadosEmpleados.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                ocultarResultadosEmpleados(buscarEmpleado, resultadosEmpleados);
+                buscarEmpleado.focus();
+                return;
+            }
+
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            const opciones = Array.from(resultadosEmpleados.querySelectorAll('.vac-empleado-opcion'));
+            const indiceActual = opciones.indexOf(document.activeElement);
+            const siguiente = event.key === 'ArrowDown'
+                ? Math.min(indiceActual + 1, opciones.length - 1)
+                : Math.max(indiceActual - 1, 0);
+            if (event.key === 'ArrowUp' && indiceActual === 0) {
+                event.preventDefault();
+                buscarEmpleado.focus();
+            } else if (opciones[siguiente]) {
+                event.preventDefault();
+                opciones[siguiente].focus();
+            }
+        });
+
+        idEmpleadoInput.addEventListener('change', () => {
+            actualizarEnlacesExportacion(idEmpleadoInput.value);
+            if (idEmpleadoInput.value) {
+                cargarSaldo(idEmpleadoInput.value);
+            } else {
+                limpiarSeleccionEmpleado();
+            }
+        });
+
+        document.addEventListener('click', (event) => {
+            if (contenedorBusqueda && !contenedorBusqueda.contains(event.target)) {
+                ocultarResultadosEmpleados(buscarEmpleado, resultadosEmpleados);
+            }
+        });
+
+        limpiarSeleccionEmpleado();
 
         if (form) {
             form.addEventListener('submit', (event) => {
@@ -79,8 +143,91 @@
         enlacePdf.hidden = false;
     }
 
+    function normalizarBusqueda(texto) {
+        return String(texto)
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLocaleLowerCase('es');
+    }
+
+    function renderizarOpcionesEmpleados(filtro) {
+        const buscarEmpleado = document.getElementById('vacaciones-empleado-buscar');
+        const estadoResultados = document.getElementById('vacaciones-empleado-resultados');
+        if (!buscarEmpleado || !estadoResultados) return;
+
+        const termino = normalizarBusqueda(filtro.trim());
+        estadoResultados.replaceChildren();
+        if (!termino) {
+            ocultarResultadosEmpleados(buscarEmpleado, estadoResultados);
+            return;
+        }
+
+        const empleadosFiltrados = empleadosDisponibles.filter((emp) => {
+            const nombre = `${emp.primer_nombre} ${emp.primer_apellido}`;
+            return normalizarBusqueda(`${nombre} ${emp.id_usuario}`).includes(termino);
+        });
+
+        if (!empleadosFiltrados.length) {
+            const vacio = document.createElement('div');
+            vacio.className = 'vac-empleado-sin-resultados';
+            vacio.textContent = 'No se encontraron empleados con ese nombre o documento.';
+            estadoResultados.appendChild(vacio);
+        } else {
+            empleadosFiltrados.forEach((emp) => {
+                const opcion = document.createElement('button');
+                opcion.type = 'button';
+                opcion.className = 'vac-empleado-opcion';
+                opcion.setAttribute('role', 'option');
+                opcion.dataset.id = emp.id_usuario;
+
+                const nombre = document.createElement('span');
+                nombre.textContent = `${emp.primer_nombre} ${emp.primer_apellido}`;
+                const documento = document.createElement('small');
+                documento.textContent = emp.id_usuario;
+                opcion.append(nombre, documento);
+                estadoResultados.appendChild(opcion);
+            });
+        }
+
+        estadoResultados.hidden = false;
+        buscarEmpleado.setAttribute('aria-expanded', 'true');
+    }
+
+    function seleccionarEmpleado(idEmpleado, buscarEmpleado, idEmpleadoInput, resultadosEmpleados) {
+        const empleado = empleadosDisponibles.find((emp) => emp.id_usuario === idEmpleado);
+        if (!empleado) return;
+
+        buscarEmpleado.value = `${empleado.primer_nombre} ${empleado.primer_apellido} (${empleado.id_usuario})`;
+        idEmpleadoInput.value = empleado.id_usuario;
+        ocultarResultadosEmpleados(buscarEmpleado, resultadosEmpleados);
+        idEmpleadoInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function ocultarResultadosEmpleados(buscarEmpleado, resultadosEmpleados) {
+        resultadosEmpleados.hidden = true;
+        buscarEmpleado.setAttribute('aria-expanded', 'false');
+    }
+
+    function limpiarSeleccionEmpleado() {
+        const resumen = document.getElementById('vacaciones-saldo-resumen');
+        const listaAjustes = document.getElementById('vacaciones-ajustes-lista');
+        const wrapper = document.querySelector('.date-picker[data-target="vacaciones-fecha-ajuste"]');
+        const inputFecha = document.getElementById('vacaciones-fecha-ajuste');
+        const inputFechaDisplay = document.getElementById('vacaciones-fecha-ajuste-display');
+        const ayuda = document.getElementById('vacaciones-fecha-ajuste-ayuda');
+
+        if (resumen) resumen.innerHTML = '';
+        if (listaAjustes) listaAjustes.innerHTML = '';
+        if (inputFecha) inputFecha.disabled = true;
+        if (inputFechaDisplay) inputFechaDisplay.disabled = true;
+        if (wrapper) {
+            wrapper.removeAttribute('data-min');
+            wrapper.removeAttribute('data-max');
+        }
+        if (ayuda) ayuda.textContent = 'Selecciona un empleado para habilitar la fecha.';
+    }
+
     function cargarEmpleados() {
-        const selectEmpleado = document.getElementById('vacaciones-empleado');
         fetch('/app/vacaciones_saldo.php?accion=empleados', { credentials: 'same-origin' })
             .then((response) => response.json())
             .then((data) => {
@@ -92,12 +239,8 @@
                     alert('No hay empleados con ficha activa en t_empleados (créalos desde el módulo Empleados).');
                     return;
                 }
-                data.empleados.forEach((emp) => {
-                    const option = document.createElement('option');
-                    option.value = emp.id_usuario;
-                    option.textContent = `${emp.primer_nombre} ${emp.primer_apellido} (${emp.id_usuario})`;
-                    selectEmpleado.appendChild(option);
-                });
+                empleadosDisponibles = data.empleados;
+                renderizarOpcionesEmpleados('');
             })
             .catch(() => {
                 alert('Error de conexión al cargar la lista de empleados.');
@@ -200,7 +343,7 @@
     }
 
     function restaurarAjuste(btn) {
-        const selectEmpleado = document.getElementById('vacaciones-empleado');
+        const idEmpleadoInput = document.getElementById('vacaciones-empleado');
         const formData = new FormData();
         formData.append('id_ajuste', btn.dataset.id);
         formData.append('csrf_token', document.body.dataset.csrf);
@@ -218,7 +361,7 @@
                     btn.disabled = false;
                     return;
                 }
-                cargarSaldo(selectEmpleado.value);
+                cargarSaldo(idEmpleadoInput.value);
             })
             .catch(() => {
                 alert('Error de conexión al restaurar el ajuste.');
@@ -229,7 +372,7 @@
     function anularAjuste(btn) {
         if (!window.confirm('¿Anular este ajuste?')) return;
 
-        const selectEmpleado = document.getElementById('vacaciones-empleado');
+        const idEmpleadoInput = document.getElementById('vacaciones-empleado');
         const formData = new FormData();
         formData.append('id_ajuste', btn.dataset.id);
         formData.append('csrf_token', document.body.dataset.csrf);
@@ -247,7 +390,7 @@
                     btn.disabled = false;
                     return;
                 }
-                cargarSaldo(selectEmpleado.value);
+                cargarSaldo(idEmpleadoInput.value);
             })
             .catch(() => {
                 alert('Error de conexión al anular el ajuste.');
@@ -256,9 +399,9 @@
     }
 
     function registrarAjuste() {
-        const selectEmpleado = document.getElementById('vacaciones-empleado');
+        const idEmpleadoInput = document.getElementById('vacaciones-empleado');
         const feedback = document.getElementById('vacaciones-ajuste-feedback');
-        const idEmpleado = selectEmpleado.value;
+        const idEmpleado = idEmpleadoInput.value;
 
         feedback.textContent = '';
         feedback.className = 'vac-feedback';

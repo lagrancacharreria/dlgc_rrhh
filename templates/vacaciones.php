@@ -102,9 +102,18 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
                 </section>
 
                 <section class="vac-card">
-                    <label class="vac-label" for="vacaciones-empleado">Empleado</label>
+                    <label class="vac-label" for="vacaciones-empleado-buscar">Empleado</label>
                     <div class="vac-empleado-row">
-                        <select id="vacaciones-empleado" class="vac-select"><option value="">Selecciona un empleado</option></select>
+                        <div class="vac-empleado-selectores">
+                            <input type="search" id="vacaciones-empleado-buscar" class="vac-empleado-buscar"
+                                role="combobox" aria-autocomplete="list" aria-expanded="false"
+                                aria-controls="vacaciones-empleado-resultados"
+                                placeholder="Buscar por nombre o documento..."
+                                autocomplete="off">
+                            <input type="hidden" id="vacaciones-empleado">
+                            <div id="vacaciones-empleado-resultados" class="vac-empleado-resultados"
+                                role="listbox" aria-label="Resultados de empleados" hidden></div>
+                        </div>
                         <div class="vac-toolbar">
                             <a id="vacaciones-exportar-empleado-excel" class="vac-btn vac-btn-outline" href="#" hidden>Este empleado (Excel)</a>
                             <a id="vacaciones-exportar-empleado-pdf" class="vac-btn vac-btn-outline" href="#" hidden>Este empleado (PDF)</a>
