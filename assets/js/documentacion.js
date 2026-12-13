@@ -10,6 +10,8 @@
         const form = document.getElementById('doc-form');
         const alertas = document.getElementById('doc-alertas');
         const alertasModal = document.getElementById('doc-modal-alertas');
+        const listaAprobados = document.getElementById('doc-aprobados-lista');
+        const contadorAprobados = document.getElementById('doc-aprobados-contador');
         const carga = document.getElementById('doc-carga');
         const cargaPanel = carga ? carga.querySelector('.doc-carga-panel') : null;
         const cargaTitulo = document.getElementById('doc-carga-titulo');
@@ -49,6 +51,23 @@
             event.preventDefault();
             guardarDocumento();
         });
+
+        if (listaAprobados) {
+            listaAprobados.addEventListener('click', (event) => {
+                const boton = event.target.closest('.doc-carpeta-toggle');
+                if (!boton) return;
+
+                const carpeta = boton.closest('.doc-carpeta');
+                const contenido = carpeta ? carpeta.querySelector('.doc-carpeta-contenido') : null;
+                if (!contenido) return;
+
+                const abierta = boton.getAttribute('aria-expanded') === 'true';
+                boton.setAttribute('aria-expanded', abierta ? 'false' : 'true');
+                contenido.hidden = abierta;
+            });
+        }
+
+        cargarLista();
 
         function abrirModal() {
             form.reset();
@@ -267,17 +286,22 @@
                 .then((r) => r.json().catch(() => ({ success: false, message: 'Respuesta inválida del servidor.' })))
                 .then((data) => {
                     if (!data.success) {
+                        mostrarEstadoAprobados('No se pudieron cargar tus archivos aprobados.');
                         mostrarAlerta(data.message || 'No se pudo cargar la lista.', false);
                         return;
                     }
                     renderizarLista(data.documentos || []);
                 })
-                .catch(() => mostrarAlerta('No se pudo conectar con el servidor.', false));
+                .catch(() => {
+                    mostrarEstadoAprobados('No se pudieron cargar tus archivos aprobados.');
+                    mostrarAlerta('No se pudo conectar con el servidor.', false);
+                });
         }
 
         function renderizarLista(documentos) {
             const tbody = document.getElementById('doc-tbody');
             const contador = document.getElementById('doc-contador');
+            renderizarAprobados(documentos);
             if (!tbody) return;
 
             tbody.textContent = '';
@@ -363,6 +387,103 @@
 
                 tbody.appendChild(tr);
             });
+        }
+
+        function renderizarAprobados(documentos) {
+            if (!listaAprobados) return;
+
+            const aprobados = documentos.filter((doc) =>
+                doc.estado_aprobacion === 'APROBADO' && doc.id_version && doc.archivo_actual
+            );
+            if (contadorAprobados) {
+                contadorAprobados.textContent = aprobados.length + (aprobados.length === 1 ? ' archivo' : ' archivos');
+            }
+            listaAprobados.textContent = '';
+
+            if (aprobados.length === 0) {
+                mostrarEstadoAprobados('Aún no tienes archivos aprobados. Aparecerán aquí cuando se aprueben.');
+                return;
+            }
+
+            const grupos = new Map();
+            aprobados.forEach((doc) => {
+                const categoria = doc.tipo_documento || 'Sin categoría';
+                if (!grupos.has(categoria)) grupos.set(categoria, []);
+                grupos.get(categoria).push(doc);
+            });
+
+            Array.from(grupos.keys()).sort((a, b) => a.localeCompare(b, 'es')).forEach((categoria) => {
+                const documentosCategoria = grupos.get(categoria).sort((a, b) =>
+                    String(a.titulo || '').localeCompare(String(b.titulo || ''), 'es')
+                );
+                const carpeta = document.createElement('section');
+                carpeta.className = 'doc-carpeta';
+
+                const boton = document.createElement('button');
+                boton.type = 'button';
+                boton.className = 'doc-carpeta-toggle';
+                boton.setAttribute('aria-expanded', 'true');
+                const icono = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                icono.setAttribute('viewBox', '0 0 24 24');
+                icono.setAttribute('aria-hidden', 'true');
+                const iconoRuta = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                iconoRuta.setAttribute('d', 'M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2h7.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z');
+                iconoRuta.setAttribute('fill', 'currentColor');
+                icono.appendChild(iconoRuta);
+                boton.appendChild(icono);
+
+                const nombre = document.createElement('span');
+                nombre.className = 'doc-carpeta-nombre';
+                nombre.textContent = categoria;
+                boton.appendChild(nombre);
+
+                const total = document.createElement('span');
+                total.className = 'doc-carpeta-total';
+                total.textContent = documentosCategoria.length + (documentosCategoria.length === 1 ? ' archivo' : ' archivos');
+                boton.appendChild(total);
+                carpeta.appendChild(boton);
+
+                const contenido = document.createElement('div');
+                contenido.className = 'doc-carpeta-contenido';
+                documentosCategoria.forEach((doc) => {
+                    const archivo = document.createElement('article');
+                    archivo.className = 'doc-aprobado';
+
+                    const detalle = document.createElement('div');
+                    detalle.className = 'doc-aprobado-detalle';
+                    const titulo = document.createElement('h4');
+                    titulo.textContent = doc.titulo || 'Documento sin título';
+                    const nombreArchivo = document.createElement('p');
+                    nombreArchivo.className = 'doc-aprobado-nombre';
+                    nombreArchivo.textContent = doc.archivo_actual;
+                    const metadata = document.createElement('p');
+                    metadata.className = 'doc-aprobado-meta';
+                    metadata.textContent = (doc.numero_version != null ? 'Versión ' + doc.numero_version + ' · ' : '')
+                        + 'Aprobado · ' + formatearFecha(doc.archivo_fecha || doc.documento_fecha);
+                    detalle.append(titulo, nombreArchivo, metadata);
+                    archivo.appendChild(detalle);
+
+                    const descargar = document.createElement('a');
+                    descargar.className = 'doc-btn doc-btn-outline doc-aprobado-descargar';
+                    descargar.href = '/app/gestor_descargar.php?id_version=' + encodeURIComponent(doc.id_version);
+                    descargar.textContent = 'Descargar';
+                    descargar.setAttribute('aria-label', 'Descargar ' + (doc.archivo_actual || doc.titulo || 'documento'));
+                    archivo.appendChild(descargar);
+                    contenido.appendChild(archivo);
+                });
+                carpeta.appendChild(contenido);
+                listaAprobados.appendChild(carpeta);
+            });
+        }
+
+        function mostrarEstadoAprobados(mensaje) {
+            if (!listaAprobados) return;
+            listaAprobados.textContent = '';
+            const estado = document.createElement('p');
+            estado.className = 'doc-empty';
+            estado.textContent = mensaje;
+            listaAprobados.appendChild(estado);
+            if (contadorAprobados) contadorAprobados.textContent = '0 archivos';
         }
 
         function celda(texto) {

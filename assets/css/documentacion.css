@@ -66,6 +66,108 @@
     color: var(--text-main);
 }
 
+.doc-card-header-info {
+    display: grid;
+    gap: 4px;
+}
+
+.doc-card-header-info p {
+    margin: 0;
+    font-size: 0.88rem;
+}
+
+.doc-aprobados-card {
+    margin-bottom: 18px;
+}
+
+.doc-carpetas {
+    display: grid;
+    gap: 12px;
+}
+
+.doc-carpeta {
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-card);
+}
+
+.doc-carpeta-toggle {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 0;
+    background: rgba(59, 168, 106, 0.1);
+    color: var(--text-main);
+    text-align: left;
+    cursor: pointer;
+}
+
+.doc-carpeta-toggle:hover,
+.doc-carpeta-toggle:focus-visible {
+    background: rgba(59, 168, 106, 0.16);
+}
+
+.doc-carpeta-toggle svg {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    color: var(--primary-color);
+}
+
+.doc-carpeta-nombre {
+    flex: 1;
+    font-weight: 700;
+}
+
+.doc-carpeta-total {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+.doc-carpeta-contenido {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px 12px;
+}
+
+.doc-aprobado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+.doc-aprobado-detalle {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.doc-aprobado-detalle h4 {
+    margin: 0;
+    color: var(--text-main);
+    font-size: 0.95rem;
+}
+
+.doc-aprobado-nombre,
+.doc-aprobado-meta {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+}
+
+.doc-aprobado-descargar {
+    flex: 0 0 auto;
+    text-decoration: none;
+}
+
 .doc-table-wrap {
     overflow-x: auto;
 }
@@ -468,6 +570,11 @@
 @media (max-width: 640px) {
     .doc-carga-panel {
         padding: 26px 20px;
+    }
+
+    .doc-aprobado {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
     .doc-table thead {

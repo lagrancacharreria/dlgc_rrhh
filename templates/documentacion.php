@@ -126,9 +126,25 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
 
                 <div id="doc-alertas" class="doc-alertas" hidden></div>
 
+                <section class="doc-card doc-aprobados-card" aria-labelledby="doc-aprobados-titulo">
+                    <div class="doc-card-header">
+                        <div class="doc-card-header-info">
+                            <h3 id="doc-aprobados-titulo">Mis documentos aprobados</h3>
+                            <p class="text-muted">Tus archivos vigentes, organizados por categoría.</p>
+                        </div>
+                        <span class="text-muted" id="doc-aprobados-contador">Cargando...</span>
+                    </div>
+                    <div id="doc-aprobados-lista" class="doc-carpetas" aria-live="polite">
+                        <p class="doc-empty">Cargando tus archivos aprobados...</p>
+                    </div>
+                </section>
+
                 <section class="doc-card">
                     <div class="doc-card-header">
-                        <h3>Registros documentales</h3>
+                        <div class="doc-card-header-info">
+                            <h3>Historial de documentos y solicitudes</h3>
+                            <p class="text-muted">Consulta el estado de tus registros, incluidos los pendientes y rechazados.</p>
+                        </div>
                         <span class="text-muted" id="doc-contador"><?php echo count($documentos); ?> registro(s)</span>
                     </div>
 
