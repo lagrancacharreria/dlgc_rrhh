@@ -152,6 +152,47 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
                     </div>
                 </div>
 
+                <div class="modal-overlay modal-confirmacion-overlay" id="modal-confirmar-resolucion" hidden>
+                    <section class="modal-box modal-confirmacion" role="dialog" aria-modal="true"
+                         aria-labelledby="modal-confirmacion-titulo" aria-describedby="modal-confirmacion-descripcion modal-confirmacion-advertencia-texto"
+                             tabindex="-1">
+                        <div class="modal-box-header">
+                            <h3 id="modal-confirmacion-titulo">Confirmar resolución</h3>
+                            <button type="button" class="icon-btn" id="cerrar-modal-confirmacion" aria-label="Cerrar confirmación">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            </button>
+                        </div>
+                        <div class="modal-box-body">
+                            <p id="modal-confirmacion-descripcion" class="confirmacion-intro"></p>
+                            <dl class="confirmacion-resumen">
+                                <div><dt>Empleado</dt><dd id="confirmacion-empleado"></dd></div>
+                                <div><dt>Solicitud</dt><dd id="confirmacion-tipo"></dd></div>
+                                <div><dt>Periodo solicitado</dt><dd id="confirmacion-periodo"></dd></div>
+                                <div><dt>Duración</dt><dd id="confirmacion-duracion"></dd></div>
+                                <div id="confirmacion-reconocimiento-fila"><dt>Reconocimiento</dt><dd id="confirmacion-reconocimiento"></dd></div>
+                            </dl>
+                            <div id="modal-confirmacion-advertencia" class="confirmacion-advertencia" role="note">
+                                <span class="confirmacion-advertencia-icono" aria-hidden="true">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"></path>
+                                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                                        <line x1="12" y1="16.5" x2="12.01" y2="16.5"></line>
+                                    </svg>
+                                </span>
+                                <span class="confirmacion-advertencia-contenido">
+                                    <strong id="modal-confirmacion-advertencia-titulo"></strong>
+                                    <span id="modal-confirmacion-advertencia-texto"></span>
+                                </span>
+                            </div>
+                            <p id="modal-confirmacion-error" class="confirmacion-error" role="alert" hidden></p>
+                            <div class="confirmacion-acciones">
+                                <button type="button" class="btn btn-outline" id="cancelar-resolucion">Volver</button>
+                                <button type="button" class="btn btn-primary" id="confirmar-resolucion">Confirmar</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
             </div>
         </main>
     </div>

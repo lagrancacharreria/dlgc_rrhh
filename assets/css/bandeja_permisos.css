@@ -385,6 +385,161 @@ body.dark-theme .pc-paso-estado--aprobado {
     font-weight: 700;
 }
 
+/* ---------- Confirmación de resolución ---------- */
+.modal-confirmacion-overlay {
+    z-index: 210;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(3px);
+}
+
+.modal-confirmacion {
+    width: min(520px, 100%);
+    outline: none;
+    animation: confirmacion-entrada 160ms ease-out;
+}
+
+.confirmacion-intro {
+    margin: 0 0 1rem;
+    color: var(--text-main);
+    line-height: 1.55;
+}
+
+.confirmacion-resumen {
+    display: grid;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-main);
+}
+
+.confirmacion-resumen > div {
+    display: grid;
+    grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.4fr);
+    gap: 0.75rem;
+}
+
+.confirmacion-resumen dt {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.confirmacion-resumen dd {
+    margin: 0;
+    color: var(--text-main);
+    font-size: 0.88rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.confirmacion-advertencia {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+    margin: 1rem 0 0;
+    padding: 0.95rem 1rem;
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    border-left: 4px solid #d97706;
+    border-radius: 10px;
+    background: rgba(217, 119, 6, 0.1);
+    color: #713f12;
+}
+
+.confirmacion-advertencia-icono {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(217, 119, 6, 0.16);
+    color: #b45309;
+}
+
+.confirmacion-advertencia-contenido {
+    display: grid;
+    gap: 0.25rem;
+    padding-top: 0.05rem;
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.confirmacion-advertencia-contenido strong {
+    color: #78350f;
+    font-size: 0.9rem;
+}
+
+.confirmacion-advertencia--rechazo {
+    border-color: rgba(220, 38, 38, 0.3);
+    border-left-color: #dc2626;
+    background: rgba(220, 38, 38, 0.08);
+    color: #7f1d1d;
+}
+
+.confirmacion-advertencia--rechazo .confirmacion-advertencia-icono {
+    background: rgba(220, 38, 38, 0.12);
+    color: #b91c1c;
+}
+
+.confirmacion-advertencia--rechazo .confirmacion-advertencia-contenido strong {
+    color: #7f1d1d;
+}
+
+.confirmacion-error {
+    margin: 0.85rem 0 0;
+    color: #dc2626;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.confirmacion-acciones {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1.25rem;
+}
+
+.confirmacion-acciones .btn {
+    min-height: 42px;
+    font-weight: 700;
+}
+
+.confirmacion-acciones .btn-rechazar-confirmacion {
+    border-color: #dc2626;
+    background: #dc2626;
+    color: #fff;
+}
+
+.confirmacion-acciones .btn-rechazar-confirmacion:hover {
+    background: #b91c1c;
+}
+
+body.dark-theme .confirmacion-advertencia {
+    color: #fde68a;
+    background: rgba(217, 119, 6, 0.14);
+}
+
+body.dark-theme .confirmacion-advertencia-contenido strong {
+    color: #fcd34d;
+}
+
+body.dark-theme .confirmacion-advertencia--rechazo {
+    color: #fecaca;
+    background: rgba(220, 38, 38, 0.14);
+}
+
+body.dark-theme .confirmacion-advertencia--rechazo .confirmacion-advertencia-contenido strong {
+    color: #fca5a5;
+}
+
+@keyframes confirmacion-entrada {
+    from { opacity: 0; transform: translateY(8px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 640px) {
     .permiso-card {
@@ -420,5 +575,24 @@ body.dark-theme .pc-paso-estado--aprobado {
 
     .pc-acciones-fila .btn {
         width: 100%;
+    }
+
+    .confirmacion-resumen > div {
+        grid-template-columns: 1fr;
+        gap: 0.15rem;
+    }
+
+    .confirmacion-acciones {
+        flex-direction: column-reverse;
+    }
+
+    .confirmacion-acciones .btn {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-confirmacion {
+        animation: none;
     }
 }

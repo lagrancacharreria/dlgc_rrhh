@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initializeSidebar();
     initializeTabs();
     initializeReportesRrhh();
+    initializeConfirmacionResolucion();
 
     const primeraVista = document.querySelector('.sst-tab-panel.active');
     if (primeraVista) {
@@ -86,7 +87,8 @@ const ETIQUETAS_ESTADO = {
 
 const ETIQUETAS_METODO_DESCUENTO = {
     DINERO: 'Remunerado (se paga normal)',
-    VACACIONES: 'Vacaciones (remuneradas)',
+    VACACIONES: 'Con cargo a vacaciones (remunerado)',
+    NO: 'No remunerado (se descuenta del sueldo)',
     'N/A': 'No remunerado (se descuenta del sueldo)'
 };
 
@@ -253,9 +255,24 @@ function renderBandeja(contenedor, solicitudes, vista, historial) {
         const tituloTramite = esVacaciones ? 'Vacaciones' : (sol.motivos || 'Sin motivo registrado');
         const detalleMotivo = (sol.detalle_motivo || '').trim();
         const nombreEmpleado = [sol.empleado_nombre, sol.empleado_apellido].filter(Boolean).join(' ').trim();
+        const nombreEmpleadoCompleto = [
+            sol.empleado_nombre,
+            sol.empleado_segundo_nombre,
+            sol.empleado_apellido,
+            sol.empleado_segundo_apellido
+        ].filter(Boolean).join(' ').trim();
         const nombreJefe = [sol.jefe_nombre, sol.jefe_apellido].filter(Boolean).join(' ').trim();
         const nombreAprobadorRrhh = [sol.aprobador_rrhh_nombre, sol.aprobador_rrhh_apellido].filter(Boolean).join(' ').trim();
         const duracion = calcularDuracionPermiso(sol, esPorHoras);
+        card.dataset.empleado = nombreEmpleadoCompleto;
+        card.dataset.tipoSolicitud = tituloTramite;
+        card.dataset.esPorHoras = esPorHoras ? '1' : '0';
+        card.dataset.fechaInicio = formatearFechaLarga(sol.fecha_inicio);
+        card.dataset.fechaFin = formatearFechaLarga(sol.fecha_fin);
+        card.dataset.horario = esPorHoras
+            ? `${formatearHoraPermiso(sol.hora_inicio)} – ${formatearHoraPermiso(sol.hora_fin)}`
+            : '';
+        card.dataset.duracion = duracion || 'No disponible';
 
         card.innerHTML = `
             <div class="pc-cabecera">
@@ -351,11 +368,66 @@ function renderBandeja(contenedor, solicitudes, vista, historial) {
     });
 
     contenedor.querySelectorAll('.btn-aprobar, .btn-rechazar').forEach(btn => {
-        btn.addEventListener('click', () => resolverSolicitud(btn, contenedor, vista));
+        btn.addEventListener('click', () => solicitarConfirmacionResolucion(btn, contenedor, vista));
     });
 }
 
-function resolverSolicitud(btn, contenedor, vista) {
+let resolucionPendiente = null;
+
+function initializeConfirmacionResolucion() {
+    const overlay = document.getElementById('modal-confirmar-resolucion');
+    const dialog = overlay && overlay.querySelector('[role="dialog"]');
+    const closeButton = document.getElementById('cerrar-modal-confirmacion');
+    const cancelButton = document.getElementById('cancelar-resolucion');
+    const confirmButton = document.getElementById('confirmar-resolucion');
+
+    if (!overlay || !dialog || !confirmButton) return;
+
+    const cerrar = () => {
+        if (resolucionPendiente && resolucionPendiente.enviando) return;
+        overlay.hidden = true;
+        resolucionPendiente = null;
+        if (overlay.returnFocus && document.contains(overlay.returnFocus)) overlay.returnFocus.focus();
+    };
+
+    if (closeButton) closeButton.addEventListener('click', cerrar);
+    if (cancelButton) cancelButton.addEventListener('click', cerrar);
+    overlay.addEventListener('click', event => {
+        if (event.target === overlay) cerrar();
+    });
+    document.addEventListener('keydown', event => {
+        if (overlay.hidden) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            cerrar();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+
+        const focusables = Array.from(dialog.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+            .filter(element => !element.hidden);
+        if (focusables.length === 0) {
+            event.preventDefault();
+            dialog.focus();
+            return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === dialog) {
+            event.preventDefault();
+            first.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+    confirmButton.addEventListener('click', confirmarResolucion);
+}
+
+function solicitarConfirmacionResolucion(btn, contenedor, vista) {
     const idPermiso = btn.dataset.id;
     const nivel = btn.dataset.nivel;
     const accion = btn.classList.contains('btn-aprobar') ? 'APROBADO' : 'RECHAZADO';
@@ -382,15 +454,84 @@ function resolverSolicitud(btn, contenedor, vista) {
         }
     }
 
-    btn.disabled = true;
+    const metodoTexto = metodoDescuento ? ETIQUETAS_METODO_DESCUENTO[metodoDescuento] : '';
+    const esPorHoras = card && card.dataset.esPorHoras === '1';
+    const periodo = esPorHoras
+        ? `${card.dataset.fechaInicio}, ${card.dataset.horario}`
+        : `${card.dataset.fechaInicio} al ${card.dataset.fechaFin}`;
+    const titulo = document.getElementById('modal-confirmacion-titulo');
+    const descripcion = document.getElementById('modal-confirmacion-descripcion');
+    const advertencia = document.getElementById('modal-confirmacion-advertencia');
+    const tituloAdvertencia = document.getElementById('modal-confirmacion-advertencia-titulo');
+    const textoAdvertencia = document.getElementById('modal-confirmacion-advertencia-texto');
+    const filaReconocimiento = document.getElementById('confirmacion-reconocimiento-fila');
+    const confirmButton = document.getElementById('confirmar-resolucion');
+    const error = document.getElementById('modal-confirmacion-error');
+    const overlay = document.getElementById('modal-confirmar-resolucion');
+
+    document.getElementById('confirmacion-empleado').textContent = card.dataset.empleado || 'No disponible';
+    document.getElementById('confirmacion-tipo').textContent = card.dataset.tipoSolicitud || 'Permiso';
+    document.getElementById('confirmacion-periodo').textContent = periodo;
+    document.getElementById('confirmacion-duracion').textContent = card.dataset.duracion || 'No disponible';
+    document.getElementById('confirmacion-reconocimiento').textContent = metodoTexto;
+    filaReconocimiento.hidden = accion !== 'APROBADO';
+    titulo.textContent = accion === 'APROBADO' ? 'Confirmar aprobación' : 'Confirmar rechazo';
+    descripcion.textContent = accion === 'APROBADO'
+        ? `Vas a aprobar la solicitud de ${card.dataset.tipoSolicitud || 'permiso'} para ${card.dataset.empleado || 'el empleado indicado'}.`
+        : `Vas a rechazar la solicitud de ${card.dataset.tipoSolicitud || 'permiso'} de ${card.dataset.empleado || 'el empleado indicado'}.`;
+    advertencia.classList.toggle('confirmacion-advertencia--rechazo', accion === 'RECHAZADO');
+    tituloAdvertencia.textContent = accion === 'APROBADO'
+        ? 'Decisión permanente'
+        : 'Si fue un error, se requiere una nueva solicitud';
+    textoAdvertencia.textContent = accion === 'APROBADO'
+        ? 'Al confirmar, la resolución quedará registrada y no podrá modificarse desde esta bandeja.'
+        : 'Al confirmar, esta solicitud quedará cerrada. El empleado deberá presentar una nueva solicitud.';
+    confirmButton.textContent = accion === 'APROBADO' ? 'Confirmar aprobación' : 'Confirmar rechazo';
+    confirmButton.classList.toggle('btn-rechazar-confirmacion', accion === 'RECHAZADO');
+    error.hidden = true;
+    error.textContent = '';
+    resolucionPendiente = {
+        idPermiso,
+        nivel,
+        accion,
+        metodoDescuento,
+        observacion,
+        csrf: getBodyFlags().csrf,
+        btn,
+        contenedor,
+        vista,
+        enviando: false
+    };
+    overlay.returnFocus = btn;
+    overlay.hidden = false;
+    document.getElementById('cancelar-resolucion').disabled = false;
+    document.getElementById('cerrar-modal-confirmacion').disabled = false;
+    confirmButton.disabled = false;
+    document.querySelector('#modal-confirmar-resolucion [role="dialog"]').focus();
+}
+
+function confirmarResolucion() {
+    if (!resolucionPendiente || resolucionPendiente.enviando) return;
+    const pendiente = resolucionPendiente;
+    const confirmButton = document.getElementById('confirmar-resolucion');
+    const error = document.getElementById('modal-confirmacion-error');
+    const overlay = document.getElementById('modal-confirmar-resolucion');
+
+    pendiente.enviando = true;
+    pendiente.btn.disabled = true;
+    confirmButton.disabled = true;
+    document.getElementById('cancelar-resolucion').disabled = true;
+    document.getElementById('cerrar-modal-confirmacion').disabled = true;
+    confirmButton.textContent = 'Procesando…';
+    error.hidden = true;
 
     const formData = new FormData();
-    formData.append('id_permiso', idPermiso);
-    formData.append('nivel', nivel);
-    formData.append('accion', accion);
-    formData.append('observacion', observacion);
-    formData.append('metodo_descuento', metodoDescuento);
-    formData.append('csrf_token', csrf);
+    formData.append('id_permiso', pendiente.idPermiso);
+    formData.append('nivel', pendiente.nivel);
+    formData.append('accion', pendiente.accion);
+    formData.append('observacion', pendiente.observacion);
+    formData.append('metodo_descuento', pendiente.metodoDescuento);
+    formData.append('csrf_token', pendiente.csrf);
 
     fetch('/app/permiso_resolver.php', {
         method: 'POST',
@@ -400,16 +541,33 @@ function resolverSolicitud(btn, contenedor, vista) {
         .then(response => response.json())
         .then(data => {
             if (!data.success) {
-                alert(data.message || 'No se pudo procesar la acción.');
-                btn.disabled = false;
+                mostrarErrorResolucion(data.message || 'No se pudo procesar la acción.');
                 return;
             }
-            cargarBandeja(vista, false); // vaciar la bandeja de pendientes tras resolver
+            overlay.hidden = true;
+            resolucionPendiente = null;
+            cargarBandeja(pendiente.vista, false);
         })
         .catch(() => {
-            alert('Error de conexión al procesar la acción.');
-            btn.disabled = false;
+            mostrarErrorResolucion('Error de conexión al procesar la acción. Inténtalo nuevamente.');
         });
+}
+
+function mostrarErrorResolucion(mensaje) {
+    const error = document.getElementById('modal-confirmacion-error');
+    const confirmButton = document.getElementById('confirmar-resolucion');
+    if (resolucionPendiente) {
+        resolucionPendiente.enviando = false;
+        resolucionPendiente.btn.disabled = false;
+    }
+    confirmButton.disabled = false;
+    confirmButton.textContent = resolucionPendiente && resolucionPendiente.accion === 'RECHAZADO'
+        ? 'Confirmar rechazo'
+        : 'Confirmar aprobación';
+    document.getElementById('cancelar-resolucion').disabled = false;
+    document.getElementById('cerrar-modal-confirmacion').disabled = false;
+    error.textContent = mensaje;
+    error.hidden = false;
 }
 
 // -------------------------------------------------
