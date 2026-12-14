@@ -372,6 +372,7 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
     <?php endif; ?>
 
     <script src="/assets/js/theme.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/theme.js'); ?>"></script>
+    <script src="/assets/js/firstpage.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/firstpage.js'); ?>"></script>
     <script src="/assets/js/gestor_archivos.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/gestor_archivos.js'); ?>" defer></script>
 </body>
 </html>

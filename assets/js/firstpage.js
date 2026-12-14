@@ -1,7 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
-    // ==========================================
-    // 1. Control del Menú Colapsable (Móvil)
-    // ==========================================
+(() => {
     const openSidebarBtn = document.getElementById('open-sidebar');
     const closeSidebarBtn = document.getElementById('close-sidebar');
     const sidebar = document.getElementById('sidebar');
@@ -28,9 +25,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+})();
 
+document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
-    // 2. Carrusel de Últimos Trámites
+    // Carrusel de Últimos Trámites
     // ==========================================
     const track = document.getElementById('tramites-carousel-track');
     if (track) {
