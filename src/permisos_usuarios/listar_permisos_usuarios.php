@@ -79,7 +79,7 @@ $totalPermisosActivos = count($relaciones);
                     <div class="alert alert-info">No hay permisos registrados.</div>
                 <?php else: ?>
                     <?php foreach ($arbolPermisos as $idUsuario => $usuario): ?>
-                        <div class="pu-acordeon-item" data-search-item data-search-extra="<?php echo htmlspecialchars((string) $idUsuario, ENT_QUOTES, 'UTF-8'); ?>">
+                        <div class="pu-acordeon-item" data-search-item data-search-extra="<?php echo htmlspecialchars((string) $idUsuario, ENT_QUOTES, 'UTF-8'); ?>" data-usuario-id="<?php echo htmlspecialchars((string) $idUsuario, ENT_QUOTES, 'UTF-8'); ?>">
                             <button type="button" class="pu-acordeon-cabecera pu-cabecera-usuario" aria-expanded="false">
                                 <span class="pu-cabecera-texto">
                                     <i class="fas fa-user-circle pu-icono"></i>
@@ -95,17 +95,32 @@ $totalPermisosActivos = count($relaciones);
                             </button>
                             <div class="pu-acordeon-cuerpo pu-cuerpo-usuario">
                                 <?php foreach ($usuario['modulos'] as $idModulo => $modulo): ?>
-                                    <div class="pu-acordeon-item">
-                                        <button type="button" class="pu-acordeon-cabecera pu-cabecera-modulo" aria-expanded="false">
-                                            <span class="pu-cabecera-texto">
-                                                <i class="fas fa-folder pu-icono"></i>
-                                                <?php echo $modulo['nombre']; ?>
-                                            </span>
-                                            <span class="pu-cabecera-meta">
-                                                <span class="badge bg-primary p-2"><?php echo count($modulo['operaciones']); ?> op.</span>
-                                                <i class="fas fa-chevron-down pu-flecha"></i>
-                                            </span>
-                                        </button>
+                                    <div class="pu-acordeon-item" data-modulo-id="<?php echo htmlspecialchars((string) $idModulo, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <div class="pu-cabecera-modulo-con-accion">
+                                            <button type="button" class="pu-acordeon-cabecera pu-cabecera-modulo" aria-expanded="false">
+                                                <span class="pu-cabecera-texto">
+                                                    <i class="fas fa-folder pu-icono"></i>
+                                                    <?php echo $modulo['nombre']; ?>
+                                                </span>
+                                                <span class="pu-cabecera-meta">
+                                                    <span class="badge bg-primary p-2"><?php echo count($modulo['operaciones']); ?> op.</span>
+                                                    <i class="fas fa-chevron-down pu-flecha"></i>
+                                                </span>
+                                            </button>
+                                            <?php if (has_module_permission(21, 'eliminar')): ?>
+                                            <form method="POST" action="eliminar_permisos_usuarios.php" class="pu-cabecera-modulo-accion" onsubmit="return confirm('¿Eliminar todos los permisos de esta categoría para este usuario?');">
+                                                <?php echo csrf_input(); ?>
+                                                <input type="hidden" name="id_usuario" value="<?php echo htmlspecialchars((string) $idUsuario, ENT_QUOTES, 'UTF-8'); ?>">
+                                                <input type="hidden" name="id_modulo" value="<?php echo (int) $idModulo; ?>">
+                                                <input type="hidden" name="eliminar_categoria" value="1">
+                                                <button type="submit" class="btn btn-danger btn-sm">
+                                                    <i class="fas fa-trash-alt pu-accion-responsive-icono" aria-hidden="true"></i>
+                                                    <span class="pu-accion-desktop">Eliminar todos (<?php echo count($modulo['operaciones']); ?>)</span>
+                                                    <span class="pu-accion-responsive">Todo</span>
+                                                </button>
+                                            </form>
+                                            <?php endif; ?>
+                                        </div>
                                         <div class="pu-acordeon-cuerpo pu-cuerpo-modulo">
                                             <div class="table-responsive">
                                                 <table class="table table-hover">
@@ -124,14 +139,12 @@ $totalPermisosActivos = count($relaciones);
                                                                 <td><?php echo htmlspecialchars((string) ($rel->usr_insert ?? ''), ENT_QUOTES, 'UTF-8'); ?></td>
                                                                 <td><?php echo htmlspecialchars((string) ($rel->fec_insert ?? ''), ENT_QUOTES, 'UTF-8'); ?></td>
                                                                 <td class="actions-cell">
-                                                                    <?php if (has_module_permission(21, 'actualizar')): ?>
-                                                                    <a class="btn btn-warning btn-sm" href="editar_permisos_usuarios.php?id_usuario=<?php echo urlencode((string) $rel->id_usuario); ?>&id_operacion=<?php echo (int) $rel->id_operacion; ?>">Editar</a>
-                                                                    <?php endif; ?>
                                                                     <?php if (has_module_permission(21, 'eliminar')): ?>
                                                                     <form method="POST" action="eliminar_permisos_usuarios.php" style="display:inline-block;">
                                                                         <?php echo csrf_input(); ?>
                                                                         <input type="hidden" name="id_usuario" value="<?php echo htmlspecialchars((string) $rel->id_usuario, ENT_QUOTES, 'UTF-8'); ?>">
                                                                         <input type="hidden" name="id_operacion" value="<?php echo (int) $rel->id_operacion; ?>">
+                                                                        <input type="hidden" name="id_modulo" value="<?php echo (int) $idModulo; ?>">
                                                                         <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
                                                                     </form>
                                                                     <?php endif; ?>
@@ -156,10 +169,32 @@ $totalPermisosActivos = count($relaciones);
 <script>
 (function () {
     document.addEventListener('DOMContentLoaded', function () {
+        function abrirAcordeon(cabecera) {
+            if (!cabecera) {
+                return;
+            }
+
+            var item = cabecera.closest('.pu-acordeon-item');
+            var cuerpo = item ? Array.from(item.children).find(function (elemento) {
+                return elemento.classList.contains('pu-acordeon-cuerpo');
+            }) : null;
+            var flecha = cabecera.querySelector('.pu-flecha');
+            cabecera.setAttribute('aria-expanded', 'true');
+            if (cuerpo) {
+                cuerpo.classList.add('pu-abierto');
+            }
+            if (flecha) {
+                flecha.classList.add('pu-rotada');
+            }
+        }
+
         document.querySelectorAll('.pu-acordeon-cabecera').forEach(function (cabecera) {
             cabecera.addEventListener('click', function () {
                 var expandido = this.getAttribute('aria-expanded') === 'true';
-                var cuerpo = this.nextElementSibling;
+                var item = this.closest('.pu-acordeon-item');
+                var cuerpo = item ? Array.from(item.children).find(function (elemento) {
+                    return elemento.classList.contains('pu-acordeon-cuerpo');
+                }) : null;
                 var flecha = this.querySelector('.pu-flecha');
 
                 this.setAttribute('aria-expanded', String(!expandido));
@@ -171,6 +206,32 @@ $totalPermisosActivos = count($relaciones);
                 }
             });
         });
+
+        var parametros = new URLSearchParams(window.location.search);
+        var usuarioId = parametros.get('abrir_usuario');
+        var moduloId = parametros.get('abrir_modulo');
+        if (usuarioId) {
+            var usuario = Array.from(document.querySelectorAll('[data-usuario-id]')).find(function (elemento) {
+                return elemento.dataset.usuarioId === usuarioId;
+            });
+            if (usuario) {
+                abrirAcordeon(usuario.querySelector('.pu-cabecera-usuario'));
+
+                if (moduloId) {
+                    var modulo = Array.from(usuario.querySelectorAll('[data-modulo-id]')).find(function (elemento) {
+                        return elemento.dataset.moduloId === moduloId;
+                    });
+                    if (modulo) {
+                        abrirAcordeon(modulo.querySelector('.pu-cabecera-modulo'));
+                    }
+                }
+            }
+
+            parametros.delete('abrir_usuario');
+            parametros.delete('abrir_modulo');
+            var busqueda = parametros.toString();
+            window.history.replaceState(null, '', window.location.pathname + (busqueda ? '?' + busqueda : '') + window.location.hash);
+        }
     });
 })();
 </script>
