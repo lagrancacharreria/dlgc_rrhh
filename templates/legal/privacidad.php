@@ -143,7 +143,7 @@ require_once __DIR__ . '/../partials/legal_header.php';
             </p>
             <p>
                 Envíe la solicitud a
-                <a href="mailto:recursoshumanosdlgc@gmail.com">recursoshumanosdlgc@gmail.com</a>, indicando su
+                <a href="mailto:softwarelagrancacharreria@gmail.com">softwarelagrancacharreria@gmail.com</a>, indicando su
                 nombre e identificación, el derecho que ejerce, los hechos y los datos de contacto para responder.
                 Las consultas se atenderán dentro de diez (10) días hábiles, prorrogables hasta por cinco (5) días
                 hábiles adicionales. Los reclamos se atenderán dentro de quince (15) días hábiles, prorrogables hasta

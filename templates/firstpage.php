@@ -6,6 +6,11 @@ require_module_access(1);
 
 $rolPerfil = 'Sin cargo';
 $idUsuarioSesion = $_SESSION['id_usuario'] ?? null;
+$nombreSesion = $_SESSION['nombre_completo'] ?? 'Usuario';
+$nombreSaludo = is_string($nombreSesion) ? trim($nombreSesion) : 'Usuario';
+$nombreSaludo = $nombreSaludo !== ''
+    ? mb_convert_case($nombreSaludo, MB_CASE_TITLE, 'UTF-8')
+    : 'Usuario';
 
 if (is_string($idUsuarioSesion) && trim($idUsuarioSesion) !== '') {
     $sentenciaRol = $conexion->prepare(
@@ -306,9 +311,29 @@ if ($verTramitesEmpresa) {
                 
                 <section class="welcome-card" aria-labelledby="welcome-title">
                     <div class="welcome-text">
-                        <h2 id="welcome-title">¡Hola de nuevo, <?php echo htmlspecialchars($_SESSION['nombre_completo'] ?? 'Usuario'); ?>!</h2>                        <p>Revisa el estado de tus novedades laborales, radica certificados médicos y mantente al día con la empresa.</p>
+                        <p class="welcome-eyebrow"><span aria-hidden="true"></span> PORTAL DE TALENTO HUMANO</p>
+                        <h2 id="welcome-title">Hola, <span><?php echo htmlspecialchars($nombreSaludo, ENT_QUOTES, 'UTF-8'); ?></span></h2>
+                        <p class="welcome-description">Tus gestiones de RR. HH. y la información de tu equipo, en un solo lugar.</p>
+                        <a class="welcome-action" href="#personal-metrics-title">
+                            Explorar mis indicadores
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M5 12h14"></path>
+                                <path d="m13 6 6 6-6 6"></path>
+                            </svg>
+                        </a>
                     </div>
-                    <div class="welcome-decor" aria-hidden="true"></div>
+                    <div class="welcome-visual" aria-hidden="true">
+                        <span class="welcome-orbit"></span>
+                        <div class="welcome-icon">
+                            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="18" cy="16" r="6"></circle>
+                                <path d="M6.5 38v-3a11.5 11.5 0 0 1 23 0v3"></path>
+                                <path d="M32 13a5.5 5.5 0 0 1 0 10.5"></path>
+                                <path d="M35 29a9 9 0 0 1 6.5 8.6V38H34"></path>
+                            </svg>
+                        </div>
+                        <span class="welcome-tag">DLGC <span aria-hidden="true">·</span> RR. HH.</span>
+                    </div>
                 </section>
 
                 <section class="metrics-section" aria-labelledby="personal-metrics-title">
