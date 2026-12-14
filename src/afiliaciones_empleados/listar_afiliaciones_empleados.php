@@ -36,20 +36,44 @@ $afiliaciones_empleadosActivas = array_filter($afiliaciones_empleadosRegistros, 
 $afiliaciones_empleadosEliminadas = array_filter($afiliaciones_empleadosRegistros, function ($afiliaciones_empleados) {
     return !empty($afiliaciones_empleados->fec_delete);
 });
+
+$sentencia = $conexion->query(<<<SQL
+    SELECT
+        e.id_usuario,
+        COALESCE(
+            NULLIF(TRIM(CONCAT_WS(' ', u.primer_nombre, NULLIF(u.segundo_nombre, ''), u.primer_apellido, NULLIF(u.segundo_apellido, ''))), ''),
+            'Sin nombre'
+        ) AS nombre_usuario
+    FROM t_empleados e
+    INNER JOIN t_usuarios u ON u.id_usuario = e.id_usuario
+    WHERE e.fec_delete IS NULL
+      AND u.fec_delete IS NULL
+      AND NOT EXISTS (
+          SELECT 1
+          FROM t_afiliaciones_empleados ae
+          WHERE ae.id_usuario = e.id_usuario
+      )
+    ORDER BY nombre_usuario, e.id_usuario
+SQL
+);
+$empleadosPendientesAfiliacion = $sentencia->fetchAll(PDO::FETCH_OBJ);
 ?>
 
 <?php include_once 'encab_afiliaciones_empleados.php'; ?>
 <?php require_once __DIR__ . '/../../app/alert_helper.php'; ?>
-<?php render_alert_banner(); ?>
+<?php render_alert_banner([
+    'empleado_no_pendiente' => 'El empleado ya tiene una afiliación registrada o no está activo. Si su afiliación fue eliminada, restáurela desde el listado de eliminadas.',
+]); ?>
 
 
 <main class="main-container">
     <div class="row">
-        <div class="col-12">
-            <h1>Afiliaciones de Empleados Registradas</h1>
+        <div class="col-12 afiliaciones-listado">
+            <h1 class="afiliaciones-titulo">Afiliaciones de empleados</h1>
 
-            <div class="d-flex gap-3 mb-4">
+            <div class="d-flex flex-wrap gap-3 mb-4">
                 <span class="badge bg-primary p-2">Activas: <?php echo count($afiliaciones_empleadosActivas); ?></span>
+                <span class="badge bg-warning text-dark p-2">Pendientes: <?php echo count($empleadosPendientesAfiliacion); ?></span>
                 <span class="badge bg-danger p-2" id="btnEliminados" data-deleted-modal-target="#modalEliminados" style="cursor:pointer;">Eliminadas: <?php echo count($afiliaciones_empleadosEliminadas); ?></span>
             </div>
 
@@ -95,6 +119,65 @@ $afiliaciones_empleadosEliminadas = array_filter($afiliaciones_empleadosRegistro
                     </div>
                 </div>
             </div>
+
+            <section class="afiliaciones-pendientes mb-4" aria-labelledby="pendientesAfiliacionTitulo">
+                <h2 id="pendientesAfiliacionTitulo" class="afiliaciones-seccion-titulo">Pendientes de afiliación</h2>
+
+                <?php if (count($empleadosPendientesAfiliacion) === 0): ?>
+                    <div class="alert alert-success">Todos los empleados activos tienen una afiliación registrada.</div>
+                <?php else: ?>
+                    <div class="desktop-view">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-warning">
+                                    <tr>
+                                        <th>ID Usuario</th>
+                                        <th>Empleado</th>
+                                        <?php if (has_module_permission($moduleId, 'crear')): ?>
+                                            <th>Acciones</th>
+                                        <?php endif; ?>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($empleadosPendientesAfiliacion as $empleadoPendiente): ?>
+                                        <tr>
+                                            <td><?php echo htmlspecialchars((string) $empleadoPendiente->id_usuario, ENT_QUOTES, 'UTF-8'); ?></td>
+                                            <td><?php echo htmlspecialchars((string) $empleadoPendiente->nombre_usuario, ENT_QUOTES, 'UTF-8'); ?></td>
+                                            <?php if (has_module_permission($moduleId, 'crear')): ?>
+                                                <td>
+                                                    <a class="btn btn-primary btn-sm" href="forma_afiliaciones_empleados.php?id_usuario=<?php echo urlencode((string) $empleadoPendiente->id_usuario); ?>">Afiliar</a>
+                                                </td>
+                                            <?php endif; ?>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mobile-view">
+                        <div class="row">
+                            <?php foreach ($empleadosPendientesAfiliacion as $empleadoPendiente): ?>
+                                <div class="col-12 mb-3">
+                                    <article class="mantenimiento-card card afiliacion-pendiente-card">
+                                        <div class="card-header bg-warning text-dark">
+                                            <h3 class="afiliacion-card-titulo"><?php echo htmlspecialchars((string) $empleadoPendiente->nombre_usuario, ENT_QUOTES, 'UTF-8'); ?></h3>
+                                        </div>
+                                        <div class="card-body afiliacion-pendiente-detalle">
+                                            <span class="afiliacion-pendiente-id">ID: <?php echo htmlspecialchars((string) $empleadoPendiente->id_usuario, ENT_QUOTES, 'UTF-8'); ?></span>
+                                            <?php if (has_module_permission($moduleId, 'crear')): ?>
+                                                <a class="btn btn-primary btn-sm" href="forma_afiliaciones_empleados.php?id_usuario=<?php echo urlencode((string) $empleadoPendiente->id_usuario); ?>">Afiliar</a>
+                                            <?php endif; ?>
+                                        </div>
+                                    </article>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            </section>
+
+            <h2 class="afiliaciones-seccion-titulo">Afiliaciones activas</h2>
 
             <div class="desktop-view">
                 <div class="table-responsive">
@@ -146,9 +229,9 @@ $afiliaciones_empleadosEliminadas = array_filter($afiliaciones_empleadosRegistro
                 <div class="row">
                     <?php foreach ($afiliaciones_empleadosActivas as $afiliaciones_empleados): ?>
                         <div class="col-12 mb-3" data-search-extra="<?php echo htmlspecialchars((string) $afiliaciones_empleados->id_usuario, ENT_QUOTES, 'UTF-8'); ?>">
-                            <div class="mantenimiento-card card">
+                            <div class="mantenimiento-card card afiliacion-activa-card">
                                 <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                                    <h5 class="mb-0">Usuario: <?php echo htmlspecialchars((string) $afiliaciones_empleados->nombre_usuario, ENT_QUOTES, 'UTF-8'); ?></h5>
+                                    <h5 class="mb-0"><?php echo htmlspecialchars((string) $afiliaciones_empleados->nombre_usuario, ENT_QUOTES, 'UTF-8'); ?></h5>
                                     <div class="d-flex gap-2">
                                         <?php if (has_module_permission(7, 'actualizar')): ?>
                                             <a class="btn btn-warning btn-sm" href="editar_afiliaciones_empleados.php?id_usuario=<?php echo urlencode((string) $afiliaciones_empleados->id_usuario); ?>">Editar</a>
@@ -165,7 +248,7 @@ $afiliaciones_empleadosEliminadas = array_filter($afiliaciones_empleadosRegistro
                                 <div class="card-body">
                                     <p class="card-text"><strong>EPS:</strong> <?php echo htmlspecialchars((string) $afiliaciones_empleados->nombre_eps, ENT_QUOTES, 'UTF-8'); ?></p>
                                     <p class="card-text"><strong>ARL:</strong> <?php echo htmlspecialchars((string) $afiliaciones_empleados->nombre_arl, ENT_QUOTES, 'UTF-8'); ?></p>
-                                    <p class="card-text"><strong>Caja Compensación:</strong> <?php echo htmlspecialchars((string) $afiliaciones_empleados->nombre_caja, ENT_QUOTES, 'UTF-8'); ?></p>
+                                    <p class="card-text"><strong>Caja:</strong> <?php echo htmlspecialchars((string) $afiliaciones_empleados->nombre_caja, ENT_QUOTES, 'UTF-8'); ?></p>
                                     <p class="card-text"><strong>Pensión:</strong> <?php echo htmlspecialchars((string) $afiliaciones_empleados->nombre_pension, ENT_QUOTES, 'UTF-8'); ?></p>
                                     <p class="card-text"><strong>Cesantías:</strong> <?php echo htmlspecialchars((string) $afiliaciones_empleados->nombre_cesantia, ENT_QUOTES, 'UTF-8'); ?></p>
                                 </div>

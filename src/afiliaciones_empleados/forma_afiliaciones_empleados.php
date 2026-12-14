@@ -12,9 +12,24 @@ $sentencia = $conexion->query("
     INNER JOIN t_usuarios u ON u.id_usuario = e.id_usuario
     WHERE e.fec_delete IS NULL
       AND u.fec_delete IS NULL
+      AND NOT EXISTS (
+          SELECT 1
+          FROM t_afiliaciones_empleados ae
+          WHERE ae.id_usuario = e.id_usuario
+      )
     ORDER BY nombre_completo, e.id_usuario
 ");
 $usuarios = $sentencia->fetchAll(PDO::FETCH_OBJ);
+$idUsuarioSeleccionado = '';
+if (isset($_GET['id_usuario'])) {
+    $idUsuarioSolicitado = trim((string) $_GET['id_usuario']);
+    foreach ($usuarios as $usuario) {
+        if ($usuario->id_usuario === $idUsuarioSolicitado) {
+            $idUsuarioSeleccionado = $idUsuarioSolicitado;
+            break;
+        }
+    }
+}
 
 $sentencia = $conexion->query("SELECT id_eps, nombre_eps FROM t_eps WHERE fec_delete IS NULL ORDER BY nombre_eps");
 $epsRegistros = $sentencia->fetchAll(PDO::FETCH_OBJ);
@@ -50,6 +65,14 @@ $cesantiaRegistros = $sentencia->fetchAll(PDO::FETCH_OBJ);
             </header>
 
             <div class="editor-body">
+                <?php if (count($usuarios) === 0): ?>
+                    <div class="alert alert-info" role="status">
+                        No hay empleados activos pendientes de afiliación. Si necesitas volver a activar una afiliación eliminada, hazlo desde el listado de eliminadas.
+                    </div>
+                    <div class="cta-row">
+                        <a href="listar_afiliaciones_empleados.php" class="btn btn-soft">Volver al listado</a>
+                    </div>
+                <?php else: ?>
                 <form action="insertar_afiliaciones_empleados.php" method="POST" novalidate data-validate>
                     <?php echo csrf_input(); ?>
 
@@ -57,19 +80,19 @@ $cesantiaRegistros = $sentencia->fetchAll(PDO::FETCH_OBJ);
                         
                         <div class="col-md-6">
                             <div class="field-wrap">
-                                <label for="id_usuario" class="form-label">ID Usuario (Empleado)</label>
+                                <label for="id_usuario" class="form-label">Empleado pendiente de afiliación</label>
                                 <div class="input-group">
                                     <span class="input-group-text">Usuario</span>
                                     <select name="id_usuario" id="id_usuario" class="form-select" required>
-                                        <option value="" disabled selected>Seleccione empleado</option>
+                                        <option value="" disabled <?php echo $idUsuarioSeleccionado === '' ? 'selected' : ''; ?>>Seleccione empleado</option>
                                         <?php foreach ($usuarios as $usuario): ?>
-                                            <option value="<?php echo htmlspecialchars((string) $usuario->id_usuario, ENT_QUOTES, 'UTF-8'); ?>">
+                                            <option value="<?php echo htmlspecialchars((string) $usuario->id_usuario, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $usuario->id_usuario === $idUsuarioSeleccionado ? 'selected' : ''; ?>>
                                                 <?php echo htmlspecialchars((string) $usuario->id_usuario, ENT_QUOTES, 'UTF-8') . ' - ' . htmlspecialchars((string) $usuario->nombre_completo, ENT_QUOTES, 'UTF-8'); ?>
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <p class="field-tip">Selecciona el empleado registrado.</p>
+                                <p class="field-tip">La lista contiene únicamente empleados activos sin afiliación registrada.</p>
                             </div>
                         </div>
 
@@ -170,6 +193,7 @@ $cesantiaRegistros = $sentencia->fetchAll(PDO::FETCH_OBJ);
                         <button type="submit" class="btn btn-save">Registrar afiliaciones</button>
                     </div>
                 </form>
+                <?php endif; ?>
             </div>
         </div>
     </section>

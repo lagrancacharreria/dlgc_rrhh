@@ -36,6 +36,27 @@ if ($id_usuario === null || $id_eps === null || $id_arl === null || $id_caja ===
 
 require_once __DIR__ . '/../../app/conexion.php';
 
+$sentencia = $conexion->prepare(<<<SQL
+    SELECT 1
+    FROM t_empleados e
+    INNER JOIN t_usuarios u ON u.id_usuario = e.id_usuario
+    WHERE e.id_usuario = ?
+      AND e.fec_delete IS NULL
+      AND u.fec_delete IS NULL
+      AND NOT EXISTS (
+          SELECT 1
+          FROM t_afiliaciones_empleados ae
+          WHERE ae.id_usuario = e.id_usuario
+      )
+    LIMIT 1
+SQL
+);
+$sentencia->execute([$id_usuario]);
+if ($sentencia->fetchColumn() === false) {
+    header('Location: listar_afiliaciones_empleados.php?error=empleado_no_pendiente');
+    exit();
+}
+
 $sentencia = $conexion->prepare('SELECT fun_insert_afiliaciones_empleados(?, ?, ?, ?, ?, ?);');
 $sentencia->execute([
     $id_usuario,
