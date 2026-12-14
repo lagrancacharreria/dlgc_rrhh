@@ -30,9 +30,11 @@ if (isset($allowedOrigins[$from])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo isset($pageTitle) ? htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') . ' | DLGC' : 'Documento Legal | DLGC'; ?></title>
     <link rel="stylesheet" href="/assets/css/legal-pages.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/legal-pages.css'); ?>">
+    <link rel="stylesheet" href="/assets/css/liquid-glass.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/liquid-glass.css'); ?>">
+    <script src="/assets/js/liquid-glass.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/liquid-glass.js'); ?>" defer></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon.ico">
 </head>
-<body>
+<body class="liquid-glass-page">
     <header class="legal-header">
         <div class="legal-header__container">
             <a href="/templates/firstpage.php" class="legal-header__logo" aria-label="Ir al dashboard">

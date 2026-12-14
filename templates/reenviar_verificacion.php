@@ -31,12 +31,14 @@ $feedbackType = $status === 'success' ? 'success' : 'error';
     <title>Reenviar correo de verificación | Portal DLGC</title>
     <link rel="stylesheet" href="/assets/css/login.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/login.css'); ?>">
     <link rel="stylesheet" href="/assets/css/recover_password.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/recover_password.css'); ?>">
+    <link rel="stylesheet" href="/assets/css/liquid-glass.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/liquid-glass.css'); ?>">
+    <script src="/assets/js/liquid-glass.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/liquid-glass.js'); ?>" defer></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon.ico">
 <?php if ($turnstileSiteKey !== ''): ?>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>
 <?php endif; ?>
 </head>
-<body>
+<body class="liquid-glass-page liquid-glass-page--patterned">
     <canvas id="interactive-grid" aria-hidden="true"></canvas>
     <div class="custom-cursor-dot" aria-hidden="true"></div>
     <div class="custom-cursor-outline" aria-hidden="true"></div>

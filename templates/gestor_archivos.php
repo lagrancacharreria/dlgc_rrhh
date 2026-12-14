@@ -81,12 +81,15 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
     <link rel="stylesheet" href="/assets/css/firstpage.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/firstpage.css'); ?>">
     <link rel="stylesheet" href="/assets/css/gestor_archivos.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/gestor_archivos.css'); ?>">
     <link rel="stylesheet" href="/assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/liquid-glass.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/liquid-glass.css'); ?>">
+    <script src="/assets/js/liquid-glass.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/liquid-glass.js'); ?>" defer></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon.ico">
     <?php if ($turnstileSiteKey !== ''): ?>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>
     <?php endif; ?>
 </head>
 <body
+    class="liquid-glass-page"
     data-csrf="<?php echo $csrfToken; ?>"
     data-puede-crear="<?php echo $puedeCrear ? '1' : '0'; ?>"
     data-puede-aprobar="<?php echo $puedeAprobar ? '1' : '0'; ?>"

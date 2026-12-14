@@ -24,9 +24,11 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
     <link rel="stylesheet" href="/assets/css/sst.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/sst.css'); ?>">
     <link rel="stylesheet" href="/assets/css/solicitud_permiso.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/solicitud_permiso.css'); ?>">
     <link rel="stylesheet" href="/assets/css/bandeja_permisos.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/bandeja_permisos.css'); ?>">
+    <link rel="stylesheet" href="/assets/css/liquid-glass.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/liquid-glass.css'); ?>">
+    <script src="/assets/js/liquid-glass.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/liquid-glass.js'); ?>" defer></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon.ico">
 </head>
-<body data-csrf="<?php echo $csrfToken; ?>">
+<body class="liquid-glass-page" data-csrf="<?php echo $csrfToken; ?>">
 
     <div class="dashboard-container">
 

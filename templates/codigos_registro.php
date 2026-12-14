@@ -65,9 +65,11 @@ $esTabUnico = $tabActiva === 'unico';
     <title>Códigos de Registro | DLGC</title>
     <link rel="stylesheet" href="/assets/css/firstpage.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/firstpage.css'); ?>">
     <link rel="stylesheet" href="/assets/css/codigos_registro.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/codigos_registro.css'); ?>">
+    <link rel="stylesheet" href="/assets/css/liquid-glass.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/liquid-glass.css'); ?>">
+    <script src="/assets/js/liquid-glass.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/liquid-glass.js'); ?>" defer></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon.ico">
 </head>
-<body>
+<body class="liquid-glass-page">
     <?php if ($flashMensaje !== null): ?>
         <div class="codes-flash <?php echo $flashTipo === 'error' ? 'error' : 'success'; ?>" role="status" data-auto-dismiss="4500">
             <span class="codes-flash-text"><?php echo htmlspecialchars($flashMensaje, ENT_QUOTES, 'UTF-8'); ?></span>

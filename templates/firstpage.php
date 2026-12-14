@@ -246,10 +246,12 @@ if ($verTramitesEmpresa) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Empleado | DLGC</title>
     <link rel="stylesheet" href="/assets/css/firstpage.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/firstpage.css'); ?>">
+    <link rel="stylesheet" href="/assets/css/liquid-glass.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/liquid-glass.css'); ?>">
+    <script src="/assets/js/liquid-glass.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/liquid-glass.js'); ?>" defer></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon.ico">
 </head>
-<body>
+<body class="dashboard-home liquid-glass-page">
     <div class="dashboard-container">
         
         <aside class="sidebar" id="sidebar" aria-label="Menú principal">

@@ -549,6 +549,22 @@ body.dark-theme .sst-select:hover {
     color: var(--primary-color);
 }
 
+@media (max-width: 991px) {
+    .tab-switch {
+        width: 100%;
+        align-self: stretch;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .tab-switch::-webkit-scrollbar {
+        display: none;
+    }
+}
+
 @media (max-width: 768px) {
     .tab-switch-btn {
         padding: 0.5rem 0.75rem;

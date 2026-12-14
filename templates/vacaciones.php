@@ -20,9 +20,12 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
     <link rel="stylesheet" href="/assets/css/firstpage.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/firstpage.css'); ?>">
     <link rel="stylesheet" href="/assets/css/vacaciones.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/vacaciones.css'); ?>">
     <link rel="stylesheet" href="/assets/css/datepicker.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/datepicker.css'); ?>">
+    <link rel="stylesheet" href="/assets/css/liquid-glass.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/liquid-glass.css'); ?>">
+    <script src="/assets/js/liquid-glass.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/liquid-glass.js'); ?>" defer></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon.ico">
 </head>
 <body
+    class="liquid-glass-page"
     data-puede-crear="<?php echo $puedeCrear ? '1' : '0'; ?>"
     data-puede-eliminar="<?php echo $puedeEliminar ? '1' : '0'; ?>"
     data-puede-restaurar="<?php echo $puedeRestaurar ? '1' : '0'; ?>"

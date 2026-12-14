@@ -56,12 +56,14 @@ $csrfToken = htmlspecialchars(csrf_get_token(), ENT_QUOTES, 'UTF-8');
     <title>Documentación | DLGC</title>
     <link rel="stylesheet" href="/assets/css/firstpage.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/firstpage.css'); ?>">
     <link rel="stylesheet" href="/assets/css/documentacion.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/documentacion.css'); ?>">
+    <link rel="stylesheet" href="/assets/css/liquid-glass.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/liquid-glass.css'); ?>">
+    <script src="/assets/js/liquid-glass.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/liquid-glass.js'); ?>" defer></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon.ico">
     <?php if ($turnstileSiteKey !== ''): ?>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>
     <?php endif; ?>
 </head>
-<body data-csrf="<?php echo $csrfToken; ?>">
+<body class="liquid-glass-page" data-csrf="<?php echo $csrfToken; ?>">
     <div class="dashboard-container">
 
         <aside class="sidebar" id="sidebar" aria-label="Menú principal">

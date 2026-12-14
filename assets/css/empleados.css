@@ -4,15 +4,24 @@
 
 .employees-layout {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     align-items: start;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
 }
 
 @media (min-width: 1200px) {
     .employees-layout {
-        grid-template-columns: 1fr 400px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
     }
+}
+
+.employees-list-container,
+.availability-panel {
+    min-width: 0;
+    width: 100%;
 }
 
 /* Lista de Empleados */
@@ -63,6 +72,7 @@
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 16px;
     align-items: start;
+    min-width: 0;
 }
 
 .employee-grid-empty {
@@ -75,6 +85,7 @@
 .employee-cell {
     display: flex;
     flex-direction: column;
+    min-width: 0;
 }
 
 @media (max-width: 1199px) {
@@ -95,6 +106,7 @@
     transition: var(--transition);
     text-align: left;
     width: 100%;
+    min-width: 0;
 }
 
 .employee-card:hover {
@@ -140,12 +152,18 @@
     color: var(--text-main);
     font-size: 1rem;
     margin-bottom: 2px;
+    overflow-wrap: anywhere;
+}
+
+.emp-info {
+    min-width: 0;
 }
 
 .emp-info .emp-role {
     display: block;
     color: var(--text-muted);
     font-size: 0.85rem;
+    overflow-wrap: anywhere;
 }
 
 /* Panel de Disponibilidad */
@@ -168,6 +186,7 @@
 
     .availability-panel.mobile-inline {
         margin: 0;
+        width: 100%;
         border-color: var(--primary-color);
         border-top: none;
         border-top-left-radius: 0;
@@ -493,3 +512,36 @@ body.dark-theme .calendar-day.off {
 .dot.festivo { background: #ef4444; }
 .dot.festivo-empresa { background: #3b82f6; }
 .dot.off { background: #9ca3af; }
+
+@media (max-width: 599px) {
+    .employees-layout {
+        gap: 16px;
+    }
+
+    .employee-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .employee-card {
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .availability-panel {
+        padding: 16px;
+    }
+
+    .calendar-grid {
+        gap: 6px;
+    }
+
+    .calendar-day {
+        min-width: 0;
+        font-size: 0.82rem;
+    }
+
+    .calendar-legend {
+        gap: 10px;
+    }
+}

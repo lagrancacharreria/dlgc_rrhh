@@ -18,7 +18,7 @@ function updateTabSwitchIndicator(switcher, animate) {
     const tabRect = activeTab.getBoundingClientRect();
 
     if (animate === false) indicator.style.transition = 'none';
-    indicator.style.left = (tabRect.left - switcherRect.left - borderLeft) + 'px';
+    indicator.style.left = (tabRect.left - switcherRect.left - borderLeft + switcher.scrollLeft) + 'px';
     indicator.style.width = tabRect.width + 'px';
 
     if (animate === false) {
