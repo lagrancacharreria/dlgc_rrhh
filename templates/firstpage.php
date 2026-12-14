@@ -36,25 +36,28 @@ if (is_string($idUsuarioSesion) && trim($idUsuarioSesion) !== '') {
     }
 }
 
-$totalIncapacidadesAnio = 0;
+$diasIncapacidadAprobadosAnio = 0;
 $solicitudesEnProceso = 0;
 $ultimosTramites = [];
 
 // Métricas y tabla de gestión: visibles solo según el acceso a módulos del usuario.
 $verMetricaEmpleados = has_module_access(4);
 $verMetricaAfiliaciones = has_module_access(7);
+$verMetricaSst = has_module_access(26);
 
-// La métrica de novedades y la tarjeta de trámites de empresa corresponden a la bandeja
+// Las métricas de aprobación y trámites de empresa requieren acceso a la bandeja
 // de RRHH (módulo 27), único nivel de aprobación de permisos y vacaciones.
-$verMetricaNovedades = has_module_access(27);
-$mostrarPanelGestion = $verMetricaEmpleados || $verMetricaAfiliaciones || $verMetricaNovedades;
+$verMetricaRrhh = has_module_access(27);
+$mostrarPanelGestion = $verMetricaEmpleados || $verMetricaAfiliaciones || $verMetricaSst || $verMetricaRrhh;
 
 // Tarjeta de trámites de empresa: RRHH (módulo 27) o afiliaciones (módulo 7).
-$verTramitesEmpresa = has_module_access(27) || $verMetricaAfiliaciones;
+$verTramitesEmpresa = $verMetricaRrhh || $verMetricaAfiliaciones;
 
 $totalEmpleadosActivos = 0;
-$afiliacionesPendientes = 0;
-$novedadesSemana = 0;
+$empleadosSinAfiliacion = 0;
+$casosSstAbiertos = 0;
+$solicitudesPendientesRrhh = 0;
+$solicitudesUltimosSieteDias = 0;
 $ultimosTramitesAdmin = [];
 
 function formatearFechaCorta(string $fecha): string {
@@ -106,15 +109,20 @@ if (is_string($idUsuarioSesion) && trim($idUsuarioSesion) !== '') {
             END
         ), 0) AS dias
         FROM t_solicitudes_permisos sp
-        JOIN t_solicitudes_permisos_motivos spm ON sp.id_permiso = spm.id_permiso
-        JOIN t_tipos_permisos tp ON spm.id_tipo_permiso = tp.id_tipo_permiso
         WHERE sp.id_empleado = ?
           AND sp.estado = 'APROBADO'
           AND sp.fec_delete IS NULL
-          AND (tp.nombre_tipo LIKE 'Incapacidad%' OR tp.nombre_tipo LIKE 'Consulta Médica')
+          AND EXISTS (
+              SELECT 1
+              FROM t_solicitudes_permisos_motivos spm
+              INNER JOIN t_tipos_permisos tp ON tp.id_tipo_permiso = spm.id_tipo_permiso
+              WHERE spm.id_permiso = sp.id_permiso
+                AND spm.fec_delete IS NULL
+                AND (tp.nombre_tipo LIKE 'Incapacidad%' OR tp.nombre_tipo LIKE 'Consulta Médica')
+          )
           AND YEAR(sp.fecha_inicio) = YEAR(CURRENT_DATE)");
     $stmtIncap->execute([$idUsuarioSesion]);
-    $totalIncapacidadesAnio = (float) $stmtIncap->fetchColumn();
+    $diasIncapacidadAprobadosAnio = (float) $stmtIncap->fetchColumn();
 
     $stmtProc = $conexion->prepare("SELECT COUNT(*)
         FROM t_solicitudes_permisos
@@ -160,12 +168,33 @@ if ($verMetricaAfiliaciones) {
               SELECT 1 FROM t_afiliaciones_empleados a
               WHERE a.id_usuario = e.id_usuario AND a.fec_delete IS NULL
           )");
-    $afiliacionesPendientes = (int) $stmt->fetchColumn();
+    $empleadosSinAfiliacion = (int) $stmt->fetchColumn();
 }
 
-if ($verMetricaNovedades) {
-    $stmt = $conexion->query("SELECT COUNT(*) FROM t_solicitudes_permisos WHERE fec_insert >= CURRENT_DATE - INTERVAL 7 DAY AND fec_delete IS NULL");
-    $novedadesSemana = (int) $stmt->fetchColumn();
+if ($verMetricaSst) {
+    $stmtCasosSst = $conexion->query("SELECT COUNT(*)
+        FROM t_sst_buzon_quejas
+        WHERE fec_delete IS NULL
+          AND estado IN ('RECIBIDA', 'EN_REVISION', 'AMPLIACION_SOLICITADA')");
+    $casosSstAbiertos = (int) $stmtCasosSst->fetchColumn();
+}
+
+if ($verMetricaRrhh) {
+    $stmtPendientesRrhh = $conexion->query("SELECT COUNT(*)
+        FROM t_solicitudes_permisos sp
+        INNER JOIN t_permisos_aprobaciones ar
+                ON ar.id_permiso = sp.id_permiso
+               AND ar.nivel_aprobacion = 'RRHH'
+               AND ar.estado = 'PENDIENTE'
+               AND ar.fec_delete IS NULL
+        WHERE sp.fec_delete IS NULL");
+    $solicitudesPendientesRrhh = (int) $stmtPendientesRrhh->fetchColumn();
+
+    $stmt = $conexion->query("SELECT COUNT(*)
+        FROM t_solicitudes_permisos
+        WHERE fec_insert >= NOW() - INTERVAL 7 DAY
+          AND fec_delete IS NULL");
+    $solicitudesUltimosSieteDias = (int) $stmt->fetchColumn();
 }
 
 if ($verTramitesEmpresa) {
@@ -282,48 +311,73 @@ if ($verTramitesEmpresa) {
                     <div class="welcome-decor" aria-hidden="true"></div>
                 </section>
 
-                <section class="metrics-grid" aria-label="Resumen de saldos y solicitudes">
-                    <div class="metric-card">
-                        <span class="metric-title">Vacaciones Disponibles</span>
-                        <?php if ($saldoVacaciones === null || (int) $saldoVacaciones['anios_servicio'] < 1): ?>
-                        <span class="metric-value">0 <small>Días</small></span>
-                        <small class="metric-hint">Aún no cumples tu primer año de servicio.</small>
-                        <?php else: ?>
-                        <span class="metric-value"><?php echo (int) $saldoVacaciones['saldo_disponible']; ?> <small>Días</small></span>
-                        <?php if ($saldoVacaciones['alerta_vencimiento_proximo']): ?>
-                        <small class="metric-hint metric-hint--warning">⚠ Se pierden en <?php echo (int) $saldoVacaciones['dias_para_vencer']; ?> día(s) (<?php echo htmlspecialchars($saldoVacaciones['periodo_fin']); ?>)</small>
-                        <?php else: ?>
-                        <small class="metric-hint">Ciclo vigente hasta <?php echo htmlspecialchars($saldoVacaciones['periodo_fin']); ?></small>
-                        <?php endif; ?>
-                        <?php endif; ?>
+                <section class="metrics-section" aria-labelledby="personal-metrics-title">
+                    <h2 class="metrics-section-title" id="personal-metrics-title">Mis indicadores</h2>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <span class="metric-title">Vacaciones disponibles</span>
+                            <?php if ($saldoVacaciones === null || (int) $saldoVacaciones['anios_servicio'] < 1): ?>
+                            <span class="metric-value">0 <small>Días</small></span>
+                            <small class="metric-hint">Aún no cumples tu primer año de servicio.</small>
+                            <?php else: ?>
+                            <span class="metric-value"><?php echo (int) $saldoVacaciones['saldo_disponible']; ?> <small>Días</small></span>
+                            <?php if ($saldoVacaciones['alerta_vencimiento_proximo']): ?>
+                            <small class="metric-hint metric-hint--warning">⚠ Se pierden en <?php echo (int) $saldoVacaciones['dias_para_vencer']; ?> día(s) (<?php echo htmlspecialchars($saldoVacaciones['periodo_fin']); ?>)</small>
+                            <?php else: ?>
+                            <small class="metric-hint">Ciclo vigente hasta <?php echo htmlspecialchars($saldoVacaciones['periodo_fin']); ?></small>
+                            <?php endif; ?>
+                            <?php endif; ?>
+                        </div>
+                        <a class="metric-card metric-card--link" href="/templates/solicitud_permiso.php">
+                            <span class="metric-title">Mis solicitudes en curso</span>
+                            <span class="metric-value"><?php echo (int) $solicitudesEnProceso; ?> <small>En curso</small></span>
+                            <small class="metric-hint">Pendientes o en revisión</small>
+                        </a>
+                        <div class="metric-card">
+                            <span class="metric-title">Días de incapacidad aprobados</span>
+                            <span class="metric-value"><?php echo formatearDiasMetrica($diasIncapacidadAprobadosAnio); ?> <small>Días</small></span>
+                            <small class="metric-hint">Este año</small>
+                        </div>
                     </div>
-                    <div class="metric-card">
-                        <span class="metric-title">Incapacidades este año</span>
-                        <span class="metric-value"><?php echo formatearDiasMetrica($totalIncapacidadesAnio); ?> <small>Días</small></span>
-                    </div>
-                    <div class="metric-card">
-                        <span class="metric-title">Solicitudes en Proceso</span>
-                        <span class="metric-value"><?php echo (int) $solicitudesEnProceso; ?> <small>Activa<?php echo $solicitudesEnProceso === 1 ? '' : 's'; ?></small></span>
-                    </div>
-                    <?php if ($verMetricaEmpleados): ?>
-                    <div class="metric-card">
-                        <span class="metric-title">Empleados Activos</span>
-                        <span class="metric-value"><?php echo (int) $totalEmpleadosActivos; ?> <small>Registrados</small></span>
-                    </div>
-                    <?php endif; ?>
-                    <?php if ($verMetricaAfiliaciones): ?>
-                    <div class="metric-card">
-                        <span class="metric-title">Afiliaciones Pendientes</span>
-                        <span class="metric-value"><?php echo (int) $afiliacionesPendientes; ?> <small>Por procesar</small></span>
-                    </div>
-                    <?php endif; ?>
-                    <?php if ($verMetricaNovedades): ?>
-                    <div class="metric-card">
-                        <span class="metric-title">Novedades Reportadas</span>
-                        <span class="metric-value"><?php echo (int) $novedadesSemana; ?> <small>Esta semana</small></span>
-                    </div>
-                    <?php endif; ?>
                 </section>
+
+                <?php if ($mostrarPanelGestion): ?>
+                <section class="metrics-section" aria-labelledby="management-metrics-title">
+                    <h2 class="metrics-section-title" id="management-metrics-title">Indicadores de gestión</h2>
+                    <div class="metrics-grid">
+                        <?php if ($verMetricaRrhh): ?>
+                        <a class="metric-card metric-card--link" href="/templates/bandeja_permisos.php">
+                            <span class="metric-title">Pendientes en Bandeja RRHH</span>
+                            <span class="metric-value"><?php echo (int) $solicitudesPendientesRrhh; ?> <small>Por atender</small></span>
+                        </a>
+                        <?php endif; ?>
+                        <?php if ($verMetricaSst): ?>
+                        <a class="metric-card metric-card--link" href="/src/sst/listar_quejas.php">
+                            <span class="metric-title">Casos SST abiertos</span>
+                            <span class="metric-value"><?php echo (int) $casosSstAbiertos; ?> <small>En gestión</small></span>
+                        </a>
+                        <?php endif; ?>
+                        <?php if ($verMetricaAfiliaciones): ?>
+                        <a class="metric-card metric-card--link" href="/src/afiliaciones_empleados/listar_afiliaciones_empleados.php">
+                            <span class="metric-title">Empleados sin afiliación registrada</span>
+                            <span class="metric-value"><?php echo (int) $empleadosSinAfiliacion; ?> <small>Activos</small></span>
+                        </a>
+                        <?php endif; ?>
+                        <?php if ($verMetricaEmpleados): ?>
+                        <a class="metric-card metric-card--link" href="/src/empleados/listar_empleados.php">
+                            <span class="metric-title">Empleados activos</span>
+                            <span class="metric-value"><?php echo (int) $totalEmpleadosActivos; ?> <small>En la empresa</small></span>
+                        </a>
+                        <?php endif; ?>
+                        <?php if ($verMetricaRrhh): ?>
+                        <div class="metric-card">
+                            <span class="metric-title">Solicitudes radicadas</span>
+                            <span class="metric-value"><?php echo (int) $solicitudesUltimosSieteDias; ?> <small>Últimos 7 días</small></span>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                </section>
+                <?php endif; ?>
 
                 <div class="content-split-grid content-split-grid--stacked">
 

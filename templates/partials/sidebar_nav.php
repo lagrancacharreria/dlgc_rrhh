@@ -38,12 +38,29 @@ $iconArchivos    = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" 
 $iconCodigos      = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
 $iconChevron      = '<svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>';
 
+$haySolicitudesPendientesRrhh = false;
+if (has_module_access(27)) {
+    $sentenciaPendientesRrhh = $conexion->query(
+        "SELECT 1
+           FROM t_solicitudes_permisos sp
+           INNER JOIN t_permisos_aprobaciones ar
+                   ON ar.id_permiso = sp.id_permiso
+                  AND ar.nivel_aprobacion = 'RRHH'
+                  AND ar.estado = 'PENDIENTE'
+                  AND ar.fec_delete IS NULL
+          WHERE sp.fec_delete IS NULL
+          LIMIT 1"
+    );
+    $haySolicitudesPendientesRrhh = $sentenciaPendientesRrhh->fetchColumn() !== false;
+}
+
 $grupos = [
     'administracion' => [
         'titulo' => 'Administración',
         'icono'  => $iconAdmin,
+        'mostrar_pendientes' => $haySolicitudesPendientesRrhh,
         'modulos' => [
-            ['id' => 27, 'slug' => 'bandeja_permisos', 'titulo' => 'Bandeja de RRHH',        'url' => '/templates/bandeja_permisos.php',          'icono' => $iconBandeja, 'visible' => has_module_access(27)],
+            ['id' => 27, 'slug' => 'bandeja_permisos', 'titulo' => 'Bandeja de RRHH',        'url' => '/templates/bandeja_permisos.php',          'icono' => $iconBandeja, 'visible' => has_module_access(27), 'mostrar_pendientes' => $haySolicitudesPendientesRrhh],
             ['id' => 30, 'slug' => 'gestor_archivos',   'titulo' => 'Gestor de Archivos',     'url' => '/templates/gestor_archivos.php',          'icono' => $iconArchivos],
             ['id' => 29, 'slug' => 'vacaciones',       'titulo' => 'Gestión de Vacaciones',   'url' => '/templates/vacaciones.php',               'icono' => $iconVacaciones],
             ['id' => 26, 'slug' => 'admin_sst',         'titulo' => 'Administración SST',     'url' => '/src/sst/listar_quejas.php',              'icono' => $iconSst],
@@ -99,17 +116,21 @@ foreach ($grupos as $key => $grupo) {
     }
 }
 
-function renderNavItem(string $url, string $titulo, string $icono, string $slug, string $activeItem): string {
+function renderNavItem(string $url, string $titulo, string $icono, string $slug, string $activeItem, bool $mostrarPendientes = false): string {
     $isActive = $activeItem === $slug;
     $activeClass = $isActive ? ' active' : '';
     $ariaCurrent = $isActive ? ' aria-current="page"' : '';
+    $indicadorPendientes = $mostrarPendientes
+        ? '<span class="nav-notification-dot" role="img" aria-label="Hay solicitudes pendientes de atender" title="Hay solicitudes pendientes de atender"></span>'
+        : '';
     return sprintf(
-        '<li><a href="%s" class="nav-item%s"%s>%s<span>%s</span></a></li>',
+        '<li><a href="%s" class="nav-item%s"%s>%s<span>%s</span>%s</a></li>',
         htmlspecialchars($url),
         $activeClass,
         $ariaCurrent,
         $icono,
-        htmlspecialchars($titulo)
+        htmlspecialchars($titulo),
+        $indicadorPendientes
     );
 }
 
@@ -131,6 +152,9 @@ function renderGrupo(string $key, array $grupo, string $activeItem, string $icon
     $html .= '<button type="button" class="nav-item nav-group-toggle" aria-expanded="' . $expanded . '" aria-controls="nav-group-' . $key . '">';
     $html .= $grupo['icono'];
     $html .= '<span>' . htmlspecialchars($grupo['titulo']) . '</span>';
+    if (!empty($grupo['mostrar_pendientes'])) {
+        $html .= '<span class="nav-notification-dot" role="img" aria-label="Hay solicitudes pendientes de atender" title="Hay solicitudes pendientes de atender"></span>';
+    }
     $html .= $iconChevron;
     $html .= '</button>';
     $html .= '<ul id="nav-group-' . $key . '" class="nav-group-menu">';
@@ -139,7 +163,14 @@ function renderGrupo(string $key, array $grupo, string $activeItem, string $icon
             ? (bool) $modulo['visible']
             : has_module_access($modulo['id']);
         if ($visible) {
-            $html .= renderNavItem($modulo['url'], $modulo['titulo'], $modulo['icono'], $modulo['slug'], $activeItem);
+            $html .= renderNavItem(
+                $modulo['url'],
+                $modulo['titulo'],
+                $modulo['icono'],
+                $modulo['slug'],
+                $activeItem,
+                !empty($modulo['mostrar_pendientes'])
+            );
         }
     }
     $html .= '</ul></li>';
