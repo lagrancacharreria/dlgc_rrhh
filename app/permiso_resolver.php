@@ -10,6 +10,7 @@ require_once __DIR__ . '/session_bootstrap.php';
 require_once __DIR__ . '/conexion.php';
 require_once __DIR__ . '/auth_guard.php';
 require_once __DIR__ . '/helpers/Mailer.php';
+require_once __DIR__ . '/helpers/PortalEmailTemplate.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -91,10 +92,23 @@ function notificarResolucionSolicitud(PDO $conexion, int $idPermiso, string $acc
 
     try {
         $sentencia = $conexion->prepare(
-            'SELECT u.correo, u.primer_nombre
+            "SELECT u.correo, u.primer_nombre, u.segundo_nombre, u.primer_apellido, u.segundo_apellido,
+                    sp.es_por_horas, sp.fecha_inicio, sp.fecha_fin, sp.hora_inicio, sp.hora_fin,
+                    sp.metodo_descuento, ar.observacion, ar.fec_resolucion,
+                    (SELECT GROUP_CONCAT(tp.nombre_tipo ORDER BY tp.nombre_tipo SEPARATOR ', ')
+                       FROM t_solicitudes_permisos_motivos spm
+                       INNER JOIN t_tipos_permisos tp ON tp.id_tipo_permiso = spm.id_tipo_permiso
+                      WHERE spm.id_permiso = sp.id_permiso AND spm.fec_delete IS NULL) AS motivos,
+                    (SELECT GROUP_CONCAT(NULLIF(TRIM(spmd.detalle_motivo), '') SEPARATOR ' ')
+                       FROM t_solicitudes_permisos_motivos spmd
+                      WHERE spmd.id_permiso = sp.id_permiso AND spmd.fec_delete IS NULL) AS detalle_motivo
              FROM t_solicitudes_permisos sp
              INNER JOIN t_usuarios u ON u.id_usuario = sp.id_empleado
-             WHERE sp.id_permiso = ?'
+             LEFT JOIN t_permisos_aprobaciones ar
+                    ON ar.id_permiso = sp.id_permiso
+                   AND ar.nivel_aprobacion = 'RRHH'
+                   AND ar.fec_delete IS NULL
+             WHERE sp.id_permiso = ?"
         );
         $sentencia->execute([$idPermiso]);
         $empleado = $sentencia->fetch(PDO::FETCH_ASSOC);
@@ -103,74 +117,79 @@ function notificarResolucionSolicitud(PDO $conexion, int $idPermiso, string $acc
             return;
         }
 
-        $mailer = new Mailer();
-        $subject = $nuevoEstado === 'APROBADO'
-            ? "Tu solicitud de permiso #{$idPermiso} fue aprobada"
-            : "Tu solicitud de permiso #{$idPermiso} fue rechazada";
+        $nombreEmpleado = trim(implode(' ', array_filter([
+            $empleado['primer_nombre'] ?? '',
+            $empleado['segundo_nombre'] ?? '',
+            $empleado['primer_apellido'] ?? '',
+            $empleado['segundo_apellido'] ?? '',
+        ], static fn ($parte): bool => trim((string) $parte) !== '')));
+        if ($nombreEmpleado === '') {
+            $nombreEmpleado = 'colaborador(a)';
+        }
 
-        $nombreEmpleadoHtml = htmlspecialchars((string) $empleado['primer_nombre'], ENT_QUOTES, 'UTF-8');
         $estadoTexto = $nuevoEstado === 'APROBADO' ? 'aprobada' : 'rechazada';
-        $responsableTexto = 'RRHH';
-        $badgeColor = $nuevoEstado === 'APROBADO' ? '#3ba86a' : '#e05d5d';
-        $badgeBg = $nuevoEstado === 'APROBADO' ? '#eafaf1' : '#fdeceb';
+        $esVacaciones = ($empleado['metodo_descuento'] ?? null) === 'VACACIONES';
+        $tipoSolicitud = $esVacaciones
+            ? 'Vacaciones'
+            : (trim((string) ($empleado['motivos'] ?? '')) ?: 'Permiso');
+        $tipoSolicitudTexto = $esVacaciones ? 'vacaciones' : 'permiso';
+        $fechaInicio = (new DateTimeImmutable((string) $empleado['fecha_inicio']))->format('d/m/Y');
+        $fechaFin = (new DateTimeImmutable((string) $empleado['fecha_fin']))->format('d/m/Y');
+        $esPorHoras = !empty($empleado['es_por_horas']);
+        $periodo = $fechaInicio === $fechaFin ? $fechaInicio : "{$fechaInicio} al {$fechaFin}";
 
-        $body = sprintf(
-            '<!DOCTYPE html>
-            <html lang="es">
-            <head>
-                <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>Resolución de solicitud de permiso</title>
-                <style>
-                    body { margin: 0; padding: 0; background-color: #ececec; font-family: Inter, system-ui, -apple-system, sans-serif; color: #0D130F; }
-                    .wrapper { width: 100%%; padding: 40px 16px; }
-                    .card { max-width: 480px; margin: 0 auto; background-color: #ffffff; border-radius: 24px; border: 2px solid #3ba86a; box-shadow: 0 12px 30px rgba(59, 168, 106, 0.12); overflow: hidden; }
-                    .header { background-color: #3ba86a; padding: 24px; text-align: center; }
-                    .header h1 { color: #ffffff; margin: 0; font-size: 1.25rem; font-weight: 700; }
-                    .content { padding: 32px; }
-                    .content p { margin: 0 0 16px; line-height: 1.6; font-size: 0.95rem; color: #0D130F; }
-                    .content p strong { color: #0D130F; }
-                    .badge { display: inline-block; background-color: %s; color: %s; border-radius: 8px; padding: 4px 12px; font-weight: 600; font-size: 0.85rem; }
-                    .notice { font-size: 0.85rem; color: #6b7280; }
-                    .notice strong { color: #6b7280; }
-                    .footer { text-align: center; padding: 16px 32px; font-size: 0.8rem; color: #6b7280; border-top: 1px solid #e5e7eb; }
-                </style>
-            </head>
-            <body>
-                <div class="wrapper">
-                    <div class="card">
-                        <div class="header">
-                            <h1>Portal DLGC RRHH</h1>
-                        </div>
-                        <div class="content">
-                            <p>Hola <strong>%s</strong>,</p>
-                            <p><span class="badge">Solicitud #%d</span></p>
-                            <p>Tu solicitud de permiso fue <strong>%s</strong> por %s.</p>
-                            <p class="notice">Si quieres saber más detalles sobre la resolución, ingresa al portal DLGC RRHH.</p>
-                            <p>Saludos,<br><strong>Portal DLGC RRHH</strong></p>
-                        </div>
-                        <div class="footer">
-                            &copy; Distribuciones La Gran Cacharrería. Todos los derechos reservados.
-                        </div>
-                    </div>
-                </div>
-            </body>
-            </html>',
-            $badgeBg,
-            $badgeColor,
-            $nombreEmpleadoHtml,
-            $idPermiso,
-            $estadoTexto,
-            $responsableTexto
+        $detalles = [
+            'Número de solicitud' => '#' . $idPermiso,
+            'Tipo de solicitud' => $tipoSolicitud,
+            'Periodo solicitado' => $periodo,
+        ];
+        if ($esPorHoras) {
+            $detalles['Horario'] = substr((string) $empleado['hora_inicio'], 0, 5)
+                . ' a ' . substr((string) $empleado['hora_fin'], 0, 5);
+        }
+        $detalleMotivo = trim((string) ($empleado['detalle_motivo'] ?? ''));
+        if ($detalleMotivo !== '') {
+            $detalles['Detalle'] = $detalleMotivo;
+        }
+        if ($nuevoEstado === 'APROBADO') {
+            $metodosDescuento = [
+                'DINERO' => 'Remunerado (se paga normal)',
+                'VACACIONES' => 'Con cargo a vacaciones (remunerado)',
+                'N/A' => 'No remunerado (se descuenta del sueldo)',
+            ];
+            $metodoDescuento = (string) ($empleado['metodo_descuento'] ?? '');
+            if (isset($metodosDescuento[$metodoDescuento])) {
+                $detalles['Reconocimiento'] = $metodosDescuento[$metodoDescuento];
+            }
+        }
+        $observacion = trim((string) ($empleado['observacion'] ?? ''));
+        if ($observacion !== '') {
+            $detalles['Observación de RRHH'] = $observacion;
+        } elseif ($nuevoEstado === 'RECHAZADO') {
+            $detalles['Observación de RRHH'] = 'No se agregó una observación adicional.';
+        }
+        if (!empty($empleado['fec_resolucion'])) {
+            $detalles['Fecha de respuesta'] = (new DateTimeImmutable((string) $empleado['fec_resolucion']))->format('d/m/Y H:i');
+        }
+
+        $subject = "Tu solicitud de {$tipoSolicitudTexto} #{$idPermiso} fue {$estadoTexto}";
+        $introduccion = "Tu solicitud de {$tipoSolicitudTexto} fue {$estadoTexto} por el equipo de RRHH.";
+        $baseUrl = getenv('APP_URL');
+        if ($baseUrl === false || trim($baseUrl) === '') {
+            $baseUrl = 'https://lagrancacharreria.tech';
+        }
+        $url = rtrim(trim($baseUrl), '/') . '/templates/solicitud_permiso.php';
+        $body = PortalEmailTemplate::renderHtml(
+            'Resolución de solicitud de permiso',
+            $nombreEmpleado,
+            $introduccion,
+            $detalles,
+            $url,
+            'Ir a mis solicitudes'
         );
+        $altBody = PortalEmailTemplate::renderText($nombreEmpleado, $introduccion, $detalles, $url);
 
-        $altBody = "Portal DLGC RRHH\n\n"
-                 . "Hola {$empleado['primer_nombre']},\n\n"
-                 . "Tu solicitud de permiso #{$idPermiso} fue {$estadoTexto} por {$responsableTexto}.\n\n"
-                 . "Ingresa al portal DLGC RRHH para más detalles.\n\n"
-                 . "Distribuciones La Gran Cacharrería";
-
-        $mailer->send($empleado['correo'], (string) $empleado['primer_nombre'], $subject, $body, $altBody);
+        (new Mailer())->send($empleado['correo'], $nombreEmpleado, $subject, $body, $altBody);
     } catch (Throwable $e) {
         error_log('notificarResolucionSolicitud: no se pudo enviar la notificación: ' . $e->getMessage());
     }
