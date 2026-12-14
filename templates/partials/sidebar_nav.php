@@ -39,15 +39,15 @@ $iconCodigos      = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"
 $iconChevron      = '<svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>';
 
 $grupos = [
-    'seguridad_social' => [
-        'titulo' => 'Seguridad Social',
-        'icono'  => $iconSegSocial,
+    'administracion' => [
+        'titulo' => 'Administración',
+        'icono'  => $iconAdmin,
         'modulos' => [
-            ['id' => 14, 'slug' => 'eps',        'titulo' => 'EPS',               'url' => '/src/eps/listar_eps.php',               'icono' => $iconEps],
-            ['id' => 9,  'slug' => 'arl',        'titulo' => 'ARL',               'url' => '/src/arl/listar_arl.php',               'icono' => $iconArl],
-            ['id' => 16, 'slug' => 'pension',    'titulo' => 'Pensión',           'url' => '/src/pension/listar_pension.php',       'icono' => $iconPension],
-            ['id' => 11, 'slug' => 'caja',       'titulo' => 'Caja Compensación', 'url' => '/src/cajacompensacion/listar_cajacompensacion.php', 'icono' => $iconCaja],
-            ['id' => 12, 'slug' => 'cesantias',  'titulo' => 'Cesantías',         'url' => '/src/cesantias/listar_cesantias.php',   'icono' => $iconCesantias],
+            ['id' => 27, 'slug' => 'bandeja_permisos', 'titulo' => 'Bandeja de RRHH',        'url' => '/templates/bandeja_permisos.php',          'icono' => $iconBandeja, 'visible' => has_module_access(27)],
+            ['id' => 30, 'slug' => 'gestor_archivos',   'titulo' => 'Gestor de Archivos',     'url' => '/templates/gestor_archivos.php',          'icono' => $iconArchivos],
+            ['id' => 29, 'slug' => 'vacaciones',       'titulo' => 'Gestión de Vacaciones',   'url' => '/templates/vacaciones.php',               'icono' => $iconVacaciones],
+            ['id' => 26, 'slug' => 'admin_sst',         'titulo' => 'Administración SST',     'url' => '/src/sst/listar_quejas.php',              'icono' => $iconSst],
+            ['id' => 24, 'slug' => 'admin_comunicados', 'titulo' => 'Administrar Comunicados','url' => '/src/comunicados/listar_comunicados.php', 'icono' => $iconComunicados],
         ],
     ],
     'empresa' => [
@@ -55,10 +55,10 @@ $grupos = [
         'icono'  => $iconEmpresa,
         'modulos' => [
             ['id' => 4,  'slug' => 'empleados_src', 'titulo' => 'Gestión de Empleados', 'url' => '/src/empleados/listar_empleados.php',                 'icono' => $iconEmpleados],
-            ['id' => 10, 'slug' => 'bancos',       'titulo' => 'Bancos',               'url' => '/src/banco/listar_banco.php',                         'icono' => $iconBancos],
-            ['id' => 15, 'slug' => 'nomina',       'titulo' => 'Nómina',               'url' => '/src/nomina/listar_nomina.php',                       'icono' => $iconNomina],
             ['id' => 13, 'slug' => 'contratos',    'titulo' => 'Contratos Empleados',  'url' => '/src/contratos_empleados/listar_contratos_empleados.php', 'icono' => $iconContratos],
+            ['id' => 15, 'slug' => 'nomina',       'titulo' => 'Nómina',               'url' => '/src/nomina/listar_nomina.php',                       'icono' => $iconNomina],
             ['id' => 7,  'slug' => 'afiliaciones', 'titulo' => 'Afiliaciones Empleados','url' => '/src/afiliaciones_empleados/listar_afiliaciones_empleados.php', 'icono' => $iconAfiliaciones],
+            ['id' => 10, 'slug' => 'bancos',       'titulo' => 'Bancos',               'url' => '/src/banco/listar_banco.php',                         'icono' => $iconBancos],
             ['id' => 8,  'slug' => 'areas',        'titulo' => 'Áreas',                'url' => '/src/area/listar_area.php',                           'icono' => $iconAreas],
             ['id' => 28, 'slug' => 'dias_festivos','titulo' => 'Días Festivos',        'url' => '/src/dias_festivos/listar_dias_festivos.php',         'icono' => $iconFestivos],
         ],
@@ -73,30 +73,18 @@ $grupos = [
             ['id' => 23, 'slug' => 'codigos_registro',  'titulo' => 'Códigos de Registro',  'url' => '/templates/codigos_registro.php',                 'icono' => $iconCodigos],
         ],
     ],
-    'administracion' => [
-        'titulo' => 'Administración',
-        'icono'  => $iconAdmin,
+    'seguridad_social' => [
+        'titulo' => 'Seguridad Social',
+        'icono'  => $iconSegSocial,
         'modulos' => [
-            ['id' => 24, 'slug' => 'admin_comunicados', 'titulo' => 'Administrar Comunicados', 'url' => '/src/comunicados/listar_comunicados.php', 'icono' => $iconComunicados],
-            ['id' => 26, 'slug' => 'admin_sst',         'titulo' => 'Administración SST',      'url' => '/src/sst/listar_quejas.php',              'icono' => $iconSst],
-            ['id' => 30, 'slug' => 'gestor_archivos',   'titulo' => 'Gestor de Archivos',      'url' => '/templates/gestor_archivos.php',          'icono' => $iconArchivos],
-            ['id' => 29, 'slug' => 'vacaciones',       'titulo' => 'Gestión de Vacaciones',   'url' => '/templates/vacaciones.php',               'icono' => $iconVacaciones],
+            ['id' => 14, 'slug' => 'eps',        'titulo' => 'EPS',               'url' => '/src/eps/listar_eps.php',               'icono' => $iconEps],
+            ['id' => 9,  'slug' => 'arl',        'titulo' => 'ARL',               'url' => '/src/arl/listar_arl.php',               'icono' => $iconArl],
+            ['id' => 16, 'slug' => 'pension',    'titulo' => 'Pensión',           'url' => '/src/pension/listar_pension.php',       'icono' => $iconPension],
+            ['id' => 11, 'slug' => 'caja',       'titulo' => 'Caja Compensación', 'url' => '/src/cajacompensacion/listar_cajacompensacion.php', 'icono' => $iconCaja],
+            ['id' => 12, 'slug' => 'cesantias',  'titulo' => 'Cesantías',         'url' => '/src/cesantias/listar_cesantias.php',   'icono' => $iconCesantias],
         ],
     ],
 ];
-
-// La Bandeja de Aprobaciones corresponde a la bandeja de RRHH (módulo 27), único nivel
-// de aprobación de permisos y vacaciones. Se muestra solo a usuarios con acceso al módulo 27.
-if (has_module_access(27)) {
-    $grupos['administracion']['modulos'][] = [
-        'id' => 27,
-        'slug' => 'bandeja_permisos',
-        'titulo' => 'Bandeja de RRHH',
-        'url' => '/templates/bandeja_permisos.php',
-        'icono' => $iconBandeja,
-        'visible' => true,
-    ];
-}
 
 $gruposVisibles = [];
 foreach ($grupos as $key => $grupo) {
